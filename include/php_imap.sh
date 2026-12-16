@@ -1,72 +1,55 @@
 #!/usr/bin/env bash
+# PHP IMAP Extension Installer via PECL (PHP 8.4+ removed ext/imap from core)
 
 Install_PHP_Imap()
 {
-    cd ${cur_dir}/src
-    echo "====== Installing PHP Imap ======"
+    echo "====== Installing PHP IMAP (PECL ${PHPImap_Ver}) ======"
     Press_Start
 
     Addons_Get_PHP_Ext_Dir
     zend_ext="${zend_ext_dir}imap.so"
 
-    ${PHP_Path}/bin/php -m|grep imap
-    if [ $? -eq 0 ]; then
-        Echo_Red "PHP Module 'imap' already loaded!"
-        exit 1
+    if "${PHP_Path}/bin/php" -m | grep -qi '^imap$'; then
+        Echo_Red "PHP module 'imap' is already loaded."
+        exit 0
     fi
 
-    if [ "$PM" = "yum" ]; then
-        if [ "${DISTRO}" = "Oracle" ]; then
-            yum -y install oracle-epel-release
-        else
-            yum -y install epel-release
-        fi
-        yum -y install libc-client-devel krb5-devel uw-imap-devel
-        if echo "${CentOS_Version}" | grep -Eqi "^9" || echo "${Alma_Version}" | grep -Eqi "^9" || echo "${Rocky_Version}" | grep -Eqi "^9"; then
-            if ! rpm -qa | grep "libc-client-2007f" || ! rpm -qa | grep "uw-imap-devel"; then
-                if [ "${CheckMirror}" = "n" ]; then
-                    rpm -ivh ${cur_dir}/src/libc-client-2007f-24.el9.${ARCH}.rpm ${cur_dir}/src/uw-imap-devel-2007f-24.el9.${ARCH}.rpm
-                else
-                    rpm -ivh https://rpmfind.net/linux/remi/enterprise/9/remi/${ARCH}/libc-client-2007f-30.el9.remi.${ARCH}.rpm
-                    rpm -ivh https://rpmfind.net/linux/remi/enterprise/9/remi/${ARCH}/uw-imap-devel-2007f-30.el9.remi.${ARCH}.rpm
-                fi
-            fi
-        fi
-        [[ -s /usr/lib64/libc-client.so ]] && ln -sf /usr/lib64/libc-client.so /usr/lib/libc-client.so
-    elif [ "$PM" = "apt" ]; then
-        apt-get install -y libc-client-dev libkrb5-dev
-    fi
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get --no-install-recommends install -y libc-client-dev libkrb5-dev libssl-dev
 
-    Download_PHP_Src
+    cd "${cur_dir}/src" || exit 1
+    local url="https://pecl.php.net/get/${PHPImap_Ver}.tgz"
+    Download_Files "${url}" "${PHPImap_Ver}.tgz" || exit 1
+    Verify_Tarball "${PHPImap_Ver}.tgz" "${url}" || exit 1
+    Tar_Cd "${PHPImap_Ver}.tgz" "${PHPImap_Ver}"
 
-    Tar_Cd php-${Cur_PHP_Version}.tar.bz2 php-${Cur_PHP_Version}/ext/imap
-    ${PHP_Path}/bin/phpize
-    ./configure --with-php-config=${PHP_Path}/bin/php-config --with-imap --with-imap-ssl --with-kerberos
-    make && make install
-    cd -
-    rm -rf php-${Cur_PHP_Version}
+    Prepare_PHP_Ext_Build
+    "${PHP_Path}/bin/phpize"
+    ./configure --with-php-config="${PHP_Path}/bin/php-config" --with-imap --with-imap-ssl --with-kerberos
+    Make_Install
+    cd "${cur_dir}/src" || exit 1
+    rm -rf "${cur_dir}/src/${PHPImap_Ver}"
 
-    cat >${PHP_Path}/conf.d/009-imap.ini<<EOF
-extension = "imap.so"
+    cat >"${PHP_Path}/conf.d/009-imap.ini" <<EOF
+extension=imap.so
 EOF
 
     Restart_PHP
     if [ -s "${zend_ext}" ]; then
-        Echo_Green "====== PHP Imap install completed ======"
-        Echo_Green "PHP Imap installed successfully, enjoy it!"
-        exit 0
+        Echo_Green "====== PHP IMAP installed successfully ======"
     else
-        rm -f ${PHP_Path}/conf.d/009-imap.ini
-        Echo_Red "PHP Imap install failed!"
+        rm -f "${PHP_Path}/conf.d/009-imap.ini"
+        Echo_Red "PHP IMAP install failed!"
         exit 1
     fi
 }
 
 Uninstall_PHP_Imap()
 {
-    echo "You will uninstall PHP Imap..."
+    echo "Uninstalling PHP IMAP..."
     Press_Start
-    rm -f ${PHP_Path}/conf.d/009-imap.ini
+    rm -f "${PHP_Path}/conf.d/009-imap.ini"
     Restart_PHP
-    Echo_Green "Uninstall PHP Imap completed."
+    Echo_Green "Uninstall PHP IMAP completed."
 }

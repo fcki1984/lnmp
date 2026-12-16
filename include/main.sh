@@ -1,1125 +1,594 @@
 #!/usr/bin/env bash
+# Core library for LNMP (Debian 13+ Personal Edition)
 
-DB_Info=('MySQL 5.1.73' 'MySQL 5.5.62' 'MySQL 5.6.51' 'MySQL 5.7.44' 'MySQL 8.0.39' 'MySQL 8.4.7' 'MariaDB 5.5.68' 'MariaDB 10.4.34' 'MariaDB 10.5.26' 'MariaDB 10.6.19' 'MariaDB 10.11.9')
-PHP_Info=('PHP 5.2.17' 'PHP 5.3.29' 'PHP 5.4.45' 'PHP 5.5.38' 'PHP 5.6.40' 'PHP 7.0.33' 'PHP 7.1.33' 'PHP 7.2.34' 'PHP 7.3.33' 'PHP 7.4.33' 'PHP 8.0.30' 'PHP 8.1.29' 'PHP 8.2.23' 'PHP 8.3.11' 'PHP 8.4.16')
-Apache_Info=('Apache 2.2.34' 'Apache 2.4.62')
-
-Database_Selection()
+Color_Text()
 {
-#which MySQL Version do you want to install?
-    if [ -z ${DBSelect} ]; then
-        DBSelect="2"
-        Echo_Yellow "You have 11 options for your DataBase install."
-        echo "1: Install ${DB_Info[0]}"
-        echo "2: Install ${DB_Info[1]} (Default)"
-        echo "3: Install ${DB_Info[2]}"
-        echo "4: Install ${DB_Info[3]}"
-        echo "5: Install ${DB_Info[4]}"
-        echo "6: Install ${DB_Info[5]}"
-        echo "7: Install ${DB_Info[6]}"
-        echo "8: Install ${DB_Info[7]}"
-        echo "9: Install ${DB_Info[8]}"
-        echo "10: Install ${DB_Info[9]}"
-        echo "11: Install ${DB_Info[10]}"
-        echo "0: DO NOT Install MySQL/MariaDB"
-        read -p "Enter your choice (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 or 0): " DBSelect
-    fi
+    echo -e " \e[0;$2m$1\e[0m"
+}
 
-    case "${DBSelect}" in
-    1)
-        echo "You will install ${DB_Info[0]}"
-        ;;
-    2)
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[1]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[1]} from Source."
-                Bin="n"
-                ;;
-            *)
-                Bin="n"
-                ;;
-            esac
-        else
-            echo "Default install ${DB_Info[1]} from Source."
-            Bin="n"
-        fi
-        ;;
-    3)
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[2]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[2]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[2]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[2]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    4)
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[3]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[3]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[3]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[3]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    5)
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" || "${DB_ARCH}" = "aarch64" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[4]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[4]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[4]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[4]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    6)
-        echo "You will install ${DB_Info[5]}"
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" || "${DB_ARCH}" = "aarch64" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[5]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[5]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[5]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[5]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    7)
-        echo "You will install ${DB_Info[6]}"
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[6]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[6]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[6]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[6]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    8)
-        echo "You will install ${DB_Info[7]}"
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[7]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[7]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[7]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[7]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    9)
-        echo "You will install ${DB_Info[8]}"
-        if [[ "${DB_ARCH}" = "x86_64" || "${DB_ARCH}" = "i686" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[8]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[8]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[8]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[8]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    10)
-        echo "You will install ${DB_Info[9]}"
-        if [[ "${DB_ARCH}" = "x86_64" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[9]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[9]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[9]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[9]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    11)
-        echo "You will install ${DB_Info[10]}"
-        if [[ "${DB_ARCH}" = "x86_64" ]]; then
-            if [ -z ${Bin} ]; then
-                read -p "Using Generic Binaries [y/n]: " Bin
-            fi
-            case "${Bin}" in
-            [yY][eE][sS]|[yY])
-                echo "You will install ${DB_Info[10]} Using Generic Binaries."
-                Bin="y"
-                ;;
-            [nN][oO]|[nN])
-                echo "You will install ${DB_Info[10]} from Source."
-                Bin="n"
-                ;;
-            *)
-                if [ "${CheckMirror}" != "n" ]; then
-                    echo "Default install ${DB_Info[10]} Using Generic Binaries."
-                    Bin="y"
-                else
-                    echo "Default install ${DB_Info[10]} from Source."
-                    Bin="n"
-                fi
-                ;;
-            esac
-        else
-            Bin="n"
-        fi
-        ;;
-    0)
-        echo "Do not install MySQL/MariaDB!"
-        ;;
-    *)
-        echo "No input,You will install ${DB_Info[1]}"
-        DBSelect="2"
-    esac
+Echo_Red()
+{
+    echo "$(Color_Text "$1" "31")"
+}
 
-    if [ "${Bin}" != "y" ] && [[ "${DBSelect}" =~ ^[5-6]|[8-9]|1[0-1]$ ]] && [ $(awk '/MemTotal/ {printf( "%d\n", $2 / 1024 )}' /proc/meminfo) -le 1024 ]; then
-        echo "Memory less than 1GB, can't install MySQL 8.0 or MairaDB 10.3+!"
+Echo_Green()
+{
+    echo "$(Color_Text "$1" "32")"
+}
+
+Echo_Yellow()
+{
+    echo "$(Color_Text "$1" "33")"
+}
+
+Echo_Blue()
+{
+    echo "$(Color_Text "$1" "34")"
+}
+
+Check_Root()
+{
+    if [ "$(id -u)" != "0" ]; then
+        Echo_Red "Error: You must be root to run this script."
         exit 1
-    fi
-
-    if [[ "${DBSelect}" =~ ^[789]|1[0-1]$ ]]; then
-        MySQL_Bin="/usr/local/mariadb/bin/mysql"
-        MySQL_Config="/usr/local/mariadb/bin/mysql_config"
-        MySQL_Dir="/usr/local/mariadb"
-    elif [[ "${DBSelect}" =~ ^[123456]$ ]]; then
-        MySQL_Bin="/usr/local/mysql/bin/mysql"
-        MySQL_Config="/usr/local/mysql/bin/mysql_config"
-        MySQL_Dir="/usr/local/mysql"
-    fi
-
-    if [[ "${DBSelect}" != "0" ]]; then
-        #set mysql root password
-        if [ -z ${DB_Root_Password} ]; then
-            echo "==========================="
-            DB_Root_Password="root"
-            Echo_Yellow "Please setup root password of MySQL."
-            read -p "Please enter: " DB_Root_Password
-            if [ "${DB_Root_Password}" = "" ]; then
-                echo "NO input,password will be generated randomly."
-                DB_Root_Password="lnmp.org#$RANDOM"
-            fi
-        fi
-        echo "MySQL root password: ${DB_Root_Password}"
-
-        #do you want to enable or disable the InnoDB Storage Engine?
-        echo "==========================="
-
-        if [ -z ${InstallInnodb} ]; then
-            InstallInnodb="y"
-            Echo_Yellow "Do you want to enable or disable the InnoDB Storage Engine?"
-            read -p "Default enable,Enter your choice [Y/n]: " InstallInnodb
-        fi
-
-        case "${InstallInnodb}" in
-        [yY][eE][sS]|[yY])
-            echo "You will enable the InnoDB Storage Engine"
-            InstallInnodb="y"
-            ;;
-        [nN][oO]|[nN])
-            echo "You will disable the InnoDB Storage Engine!"
-            InstallInnodb="n"
-            ;;
-        *)
-            echo "No input,The InnoDB Storage Engine will enable."
-            InstallInnodb="y"
-        esac
-    fi
-}
-
-PHP_Selection()
-{
-#which PHP Version do you want to install?
-    if [ -z ${PHPSelect} ]; then
-        echo "==========================="
-
-        PHPSelect="3"
-        Echo_Yellow "You have 15 options for your PHP install."
-        echo "1: Install ${PHP_Info[0]}"
-        echo "2: Install ${PHP_Info[1]}"
-        echo "3: Install ${PHP_Info[2]}"
-        echo "4: Install ${PHP_Info[3]}"
-        echo "5: Install ${PHP_Info[4]} (Default)"
-        echo "6: Install ${PHP_Info[5]}"
-        echo "7: Install ${PHP_Info[6]}"
-        echo "8: Install ${PHP_Info[7]}"
-        echo "9: Install ${PHP_Info[8]}"
-        echo "10: Install ${PHP_Info[9]}"
-        echo "11: Install ${PHP_Info[10]}"
-        echo "12: Install ${PHP_Info[11]}"
-        echo "13: Install ${PHP_Info[12]}"
-        echo "14: Install ${PHP_Info[13]}"
-        echo "15: Install ${PHP_Info[14]}"
-        read -p "Enter your choice (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15): " PHPSelect
-    fi
-
-    case "${PHPSelect}" in
-    1)
-        echo "You will install ${PHP_Info[0]}"
-        if [[ "${DBSelect}" = 0 ]]; then
-            echo "You didn't select MySQL/MariaDB can't select ${PHP_Info[0]}!"
-            exit 1
-        fi
-        ;;
-    2)
-        echo "You will install ${PHP_Info[1]}"
-        ;;
-    3)
-        echo "You will Install ${PHP_Info[2]}"
-        ;;
-    4)
-        echo "You will install ${PHP_Info[3]}"
-        ;;
-    5)
-        echo "You will install ${PHP_Info[4]}"
-        ;;
-    6)
-        echo "You will install ${PHP_Info[5]}"
-        ;;
-    7)
-        echo "You will install ${PHP_Info[6]}"
-        ;;
-    8)
-        echo "You will install ${PHP_Info[7]}"
-        ;;
-    9)
-        echo "You will install ${PHP_Info[8]}"
-        ;;
-    10)
-        echo "You will install ${PHP_Info[9]}"
-        ;;
-    11)
-        echo "You will install ${PHP_Info[10]}"
-        ;;
-    12)
-        echo "You will install ${PHP_Info[11]}"
-        ;;
-    13)
-        echo "You will install ${PHP_Info[12]}"
-        ;;
-    14)
-        echo "You will install ${PHP_Info[13]}"
-        ;;
-    15)
-        echo "You will install ${PHP_Info[14]}"
-        ;;
-    *)
-        echo "No input,You will install ${PHP_Info[4]}"
-        PHPSelect="5"
-    esac
-}
-
-MemoryAllocator_Selection()
-{
-#which Memory Allocator do you want to install?
-    if [ -z ${SelectMalloc} ]; then
-        echo "==========================="
-
-        SelectMalloc="1"
-        Echo_Yellow "You have 3 options for your Memory Allocator install."
-        echo "1: Don't install Memory Allocator. (Default)"
-        echo "2: Install Jemalloc"
-        echo "3: Install TCMalloc"
-        read -p "Enter your choice (1, 2 or 3): " SelectMalloc
-    fi
-
-    case "${SelectMalloc}" in
-    1)
-        echo "You will install not install Memory Allocator."
-        ;;
-    2)
-        echo "You will install JeMalloc"
-        ;;
-    3)
-        echo "You will Install TCMalloc"
-        ;;
-    *)
-        echo "No input,You will not install Memory Allocator."
-        SelectMalloc="1"
-    esac
-
-    if [ "${SelectMalloc}" =  "1" ]; then
-        MySQL51MAOpt=''
-        MySQLMAOpt=''
-        NginxMAOpt=''
-    elif [ "${SelectMalloc}" =  "2" ]; then
-        MySQL51MAOpt='--with-mysqld-ldflags=-ljemalloc'
-        MySQLMAOpt='[mysqld_safe]
-malloc-lib=/usr/lib/libjemalloc.so'
-        NginxMAOpt="--with-ld-opt='-ljemalloc'"
-    elif [ "${SelectMalloc}" =  "3" ]; then
-        MySQL51MAOpt='--with-mysqld-ldflags=-ltcmalloc'
-        MySQLMAOpt='[mysqld_safe]
-malloc-lib=/usr/lib/libtcmalloc.so'
-        NginxMAOpt='--with-google_perftools_module'
-    fi
-}
-
-Dispaly_Selection()
-{
-    Database_Selection
-    PHP_Selection
-    MemoryAllocator_Selection
-}
-
-Apache_Selection()
-{
-    echo "==========================="
-    #set Server Administrator Email Address
-    if [ -z ${ServerAdmin} ]; then
-        ServerAdmin=""
-        read -p "Please enter Administrator Email Address: " ServerAdmin
-    fi
-    if [ "${ServerAdmin}" == "" ]; then
-        echo "Administrator Email Address will set to webmaster@example.com!"
-        ServerAdmin="webmaster@example.com"
-    else
-        echo "==========================="
-        echo Server Administrator Email: "${ServerAdmin}"
-        echo "==========================="
-    fi
-    echo "==========================="
-
-#which Apache Version do you want to install?
-    if [ -z ${ApacheSelect} ]; then
-        ApacheSelect="1"
-        Echo_Yellow "You have 2 options for your Apache install."
-        echo "1: Install ${Apache_Info[0]}"
-        echo "2: Install ${Apache_Info[1]} (Default)"
-        read -p "Enter your choice (1 or 2): " ApacheSelect
-    fi
-
-    if [ "${ApacheSelect}" = "1" ]; then
-        echo "You will install ${Apache_Info[0]}"
-    elif [ "${ApacheSelect}" = "2" ]; then
-        echo "You will install ${Apache_Info[1]}"
-    else
-        echo "No input,You will install ${Apache_Info[1]}"
-        ApacheSelect="2"
-    fi
-    if [[ "${PHPSelect}" = "1" && "${ApacheSelect}" = "2" ]]; then
-        Echo_Red "PHP 5.2.17 is not compatible with Apache 2.4.*."
-        Echo_Red "Force use Apache 2.2.31"
-        ApacheSelect="1"
-    fi
-}
-
-Kill_PM()
-{
-    if ps aux | grep -E "yum|dnf" | grep -qv "grep"; then
-        kill -9 $(ps -ef|grep -E "yum|dnf"|grep -v grep|awk '{print $2}')
-        if [ -s /var/run/yum.pid ]; then
-            rm -f /var/run/yum.pid
-        fi
-    elif ps aux | grep -E "apt-get|dpkg|apt" | grep -qv "grep"; then
-        kill -9 $(ps -ef|grep -E "apt-get|apt|dpkg"|grep -v grep|awk '{print $2}')
-        if [[ -s /var/lib/dpkg/lock-frontend || -s /var/lib/dpkg/lock ]]; then
-            rm -f /var/lib/dpkg/lock-frontend
-            rm -f /var/lib/dpkg/lock
-            dpkg --configure -a
-        fi
-    fi
-}
-
-Press_Install()
-{
-    if [ -z ${LNMP_Auto} ]; then
-        echo ""
-        Echo_Green "Press any key to install...or Press Ctrl+c to cancel"
-        OLDCONFIG=`stty -g`
-        stty -icanon -echo min 1 time 0
-        dd count=1 2>/dev/null
-        stty ${OLDCONFIG}
-    fi
-    . include/version.sh
-    Kill_PM
-}
-
-Press_Start()
-{
-    echo ""
-    Echo_Green "Press any key to start...or Press Ctrl+c to cancel"
-    OLDCONFIG=`stty -g`
-    stty -icanon -echo min 1 time 0
-    dd count=1 2>/dev/null
-    stty ${OLDCONFIG}
-}
-
-Install_LSB()
-{
-    echo "[+] Installing lsb..."
-    if [ "$PM" = "yum" ]; then
-        yum -y install redhat-lsb
-    elif [ "$PM" = "apt" ]; then
-        apt-get update
-        apt-get --no-install-recommends install -y lsb-release
-    fi
-}
-
-Get_Dist_Version()
-{
-    if command -v lsb_release >/dev/null 2>&1; then
-        DISTRO_Version=$(lsb_release -sr)
-    elif [ -f /etc/lsb-release ]; then
-        . /etc/lsb-release
-        DISTRO_Version="$DISTRIB_RELEASE"
-    elif [ -f /etc/os-release ]; then
-        . /etc/os-release
-        DISTRO_Version="$VERSION_ID"
-    fi
-    if [[ "${DISTRO}" = "" || "${DISTRO_Version}" = "" ]]; then
-        if command -v python2 >/dev/null 2>&1; then
-            DISTRO_Version=$(python2 -c 'import platform; print platform.linux_distribution()[1]')
-        elif command -v python3 >/dev/null 2>&1; then
-            DISTRO_Version=$(python3 -c 'import platform; print(platform.linux_distribution()[1])')
-        else
-            Install_LSB
-            DISTRO_Version=`lsb_release -rs`
-        fi
-    fi
-    printf -v "${DISTRO}_Version" '%s' "${DISTRO_Version}"
-}
-
-Get_Dist_Name()
-{
-    if grep -Eqi "Alibaba" /etc/issue || grep -Eq "Alibaba Cloud Linux" /etc/*-release; then
-        DISTRO='Alibaba'
-        PM='yum'
-    elif grep -Eqi "Aliyun" /etc/issue || grep -Eq "Aliyun Linux" /etc/*-release; then
-        DISTRO='Aliyun'
-        PM='yum'
-    elif grep -Eqi "Amazon Linux" /etc/issue || grep -Eq "Amazon Linux" /etc/*-release; then
-        DISTRO='Amazon'
-        PM='yum'
-    elif grep -Eqi "Fedora" /etc/issue || grep -Eq "Fedora" /etc/*-release; then
-        DISTRO='Fedora'
-        PM='yum'
-    elif grep -Eqi "Oracle Linux" /etc/issue || grep -Eq "Oracle Linux" /etc/*-release; then
-        DISTRO='Oracle'
-        PM='yum'
-    elif grep -Eqi "rockylinux" /etc/issue || grep -Eq "Rocky Linux" /etc/*-release; then
-        DISTRO='Rocky'
-        PM='yum'
-    elif grep -Eqi "almalinux" /etc/issue || grep -Eq "AlmaLinux" /etc/*-release; then
-        DISTRO='Alma'
-        PM='yum'
-    elif grep -Eqi "openEuler" /etc/issue || grep -Eq "openEuler" /etc/*-release; then
-        DISTRO='openEuler'
-        PM='yum'
-    elif grep -Eqi "Anolis OS" /etc/issue || grep -Eq "Anolis OS" /etc/*-release; then
-        DISTRO='Anolis'
-        PM='yum'
-    elif grep -Eqi "Kylin Linux Advanced Server" /etc/issue || grep -Eq "Kylin Linux Advanced Server" /etc/*-release; then
-        DISTRO='Kylin'
-        PM='yum'
-    elif grep -Eqi "OpenCloudOS" /etc/issue || grep -Eq "OpenCloudOS" /etc/*-release; then
-        DISTRO='OpenCloudOS'
-        PM='yum'
-    elif grep -Eqi "Huawei Cloud EulerOS" /etc/issue || grep -Eq "Huawei Cloud EulerOS" /etc/*-release; then
-        DISTRO='HCE'
-        PM='yum'
-    elif grep -Eqi "CentOS" /etc/issue || grep -Eq "CentOS" /etc/*-release; then
-        DISTRO='CentOS'
-        PM='yum'
-        if grep -Eq "CentOS Stream" /etc/*-release; then
-            isCentosStream='y'
-        fi
-    elif grep -Eqi "Red Hat Enterprise Linux" /etc/issue || grep -Eq "Red Hat Enterprise Linux" /etc/*-release; then
-        DISTRO='RHEL'
-        PM='yum'
-    elif grep -Eqi "Ubuntu" /etc/issue || grep -Eq "Ubuntu" /etc/*-release; then
-        DISTRO='Ubuntu'
-        PM='apt'
-    elif grep -Eqi "Raspbian" /etc/issue || grep -Eq "Raspbian" /etc/*-release; then
-        DISTRO='Raspbian'
-        PM='apt'
-    elif grep -Eqi "Deepin" /etc/issue || grep -Eq "Deepin" /etc/*-release; then
-        DISTRO='Deepin'
-        PM='apt'
-    elif grep -Eqi "Mint" /etc/issue || grep -Eq "Mint" /etc/*-release; then
-        DISTRO='Mint'
-        PM='apt'
-    elif grep -Eqi "Kali" /etc/issue || grep -Eq "Kali" /etc/*-release; then
-        DISTRO='Kali'
-        PM='apt'
-    elif grep -Eqi "Debian" /etc/issue || grep -Eq "Debian" /etc/*-release; then
-        DISTRO='Debian'
-        PM='apt'
-    elif grep -Eqi "UnionTech OS|UOS" /etc/issue || grep -Eq "UnionTech OS|UOS" /etc/*-release; then
-        DISTRO='UOS'
-        if command -v apt >/dev/null 2>&1; then
-            PM='apt'
-        elif command -v yum >/dev/null 2>&1; then
-            PM='yum'
-        fi
-    elif grep -Eqi "Kylin Linux Desktop" /etc/issue || grep -Eq "Kylin Linux Desktop" /etc/*-release; then
-        DISTRO='Kylin'
-        PM='apt'
-    else
-        DISTRO='unknow'
-    fi
-    Get_OS_Bit
-}
-
-Get_RHEL_Version()
-{
-    Get_Dist_Name
-    if [ "${DISTRO}" = "RHEL" ]; then
-        if grep -Eqi "release 5." /etc/redhat-release; then
-            echo "Current Version: RHEL Ver 5"
-            RHEL_Ver='5'
-        elif grep -Eqi "release 6." /etc/redhat-release; then
-            echo "Current Version: RHEL Ver 6"
-            RHEL_Ver='6'
-        elif grep -Eqi "release 7." /etc/redhat-release; then
-            echo "Current Version: RHEL Ver 7"
-            RHEL_Ver='7'
-        elif grep -Eqi "release 8." /etc/redhat-release; then
-            echo "Current Version: RHEL Ver 8"
-            RHEL_Ver='8'
-        elif grep -Eqi "release 9." /etc/redhat-release; then
-            echo "Current Version: RHEL Ver 9"
-            RHEL_Ver='9'
-        fi
-        RHEL_Version="$(cat /etc/redhat-release | sed 's/.*release\ //' | sed 's/\ .*//')"
     fi
 }
 
 Get_OS_Bit()
 {
-    if [[ `getconf WORD_BIT` = '32' && `getconf LONG_BIT` = '64' ]] ; then
-        Is_64bit='y'
-        ARCH='x86_64'
-        DB_ARCH='x86_64'
-    else
-        Is_64bit='n'
-        ARCH='i386'
-        DB_ARCH='i686'
-    fi
-
-    if uname -m | grep -Eqi "arm|aarch64"; then
-        Is_ARM='y'
-        if uname -m | grep -Eqi "armv7|armv6"; then
-            ARCH='armhf'
-        elif uname -m | grep -Eqi "aarch64"; then
+    local machine
+    machine="$(uname -m)"
+    case "${machine}" in
+        x86_64|amd64)
+            Is_64bit='y'
+            Is_ARM='n'
+            ARCH='x86_64'
+            DB_ARCH='x86_64'
+            ;;
+        aarch64|arm64)
+            Is_64bit='y'
+            Is_ARM='y'
             ARCH='aarch64'
             DB_ARCH='aarch64'
-        else
-            ARCH='arm'
-        fi
-    fi
+            ;;
+        *)
+            Echo_Red "Error: Unsupported architecture '${machine}'. Only 64-bit x86_64 and aarch64 are supported."
+            exit 1
+            ;;
+    esac
 }
 
-Download_Files()
+Check_Debian_Env()
 {
-    local URL=$1
-    local FileName=$2
-    if [ -s "${FileName}" ]; then
-        echo "${FileName} [found]"
-    else
-        echo "Notice: ${FileName} not found!!!download now..."
-        wget -c --progress=dot -e dotbytes=20M --prefer-family=IPv4 --no-check-certificate ${URL}
-    fi
-}
+    Check_Root
+    Get_OS_Bit
 
-Verify_Tarball()
-{
-    local FileName=$1
-    local URL=$2
-    if [ ! -s "${FileName}" ]; then
-        return 0
-    fi
-
-    if tar tzf "${FileName}" >/dev/null 2>&1; then
-        return 0
-    fi
-
-    echo "Warning: ${FileName} failed integrity check, re-downloading..."
-    rm -f "${FileName}"
-    if [ -n "${URL}" ]; then
-        Download_Files "${URL}" "${FileName}"
-    fi
-
-    if ! tar tzf "${FileName}" >/dev/null 2>&1; then
-        Echo_Red "Integrity verification failed for ${FileName}, aborting to avoid broken install."
+    if [ ! -r /etc/os-release ]; then
+        Echo_Red "Error: /etc/os-release not found. This script only supports Debian 13 or newer."
         exit 1
     fi
+
+    # shellcheck source=/dev/null
+    . /etc/os-release
+
+    if [ "${ID:-}" != "debian" ]; then
+        Echo_Red "Error: Detected OS '${PRETTY_NAME:-${ID:-unknown}}'. This script only supports Debian 13 or newer."
+        exit 1
+    fi
+
+    local major_ver="${VERSION_ID%%.*}"
+    if ! [[ "${major_ver}" =~ ^[0-9]+$ ]] || [ "${major_ver}" -lt 13 ]; then
+        Echo_Red "Error: Detected Debian '${VERSION_ID:-unknown}'. Debian 13 (trixie) or newer is required."
+        exit 1
+    fi
+
+    if ! command -v systemctl >/dev/null 2>&1; then
+        Echo_Red "Error: systemd (systemctl) is required."
+        exit 1
+    fi
+
+    DISTRO="Debian"
+    PM="apt"
+    Debian_Version="${VERSION_ID}"
+    Debian_Codename="${VERSION_CODENAME:-trixie}"
+    MemTotal="$(awk '/MemTotal/ {printf("%d\n", $2 / 1024)}' /proc/meminfo)"
+    CPUCores="$(nproc 2>/dev/null || echo 1)"
 }
 
-Tar_Cd()
-{
-    local FileName=$1
-    local DirName=$2
-    local extension=${FileName##*.}
-    cd ${cur_dir}/src
-    [[ -d "${DirName}" ]] && rm -rf ${DirName}
-    echo "Uncompress ${FileName}..."
-    if [ "$extension" == "gz" ] || [ "$extension" == "tgz" ]; then
-        tar zxf "${FileName}"
-    elif [ "$extension" == "bz2" ]; then
-        tar jxf "${FileName}"
-    elif [ "$extension" == "xz" ]; then
-        tar Jxf "${FileName}"
-    fi
-    if [ -n "${DirName}" ]; then
-        echo "cd ${DirName}..."
-        cd ${DirName}
-    fi
-}
-
-Prepare_PHP_Ext_Build()
-{
-    unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
-    export CFLAGS="" CPPFLAGS="" CXXFLAGS="" LDFLAGS=""
-    if [ -f Makefile ]; then
-        make clean >/dev/null 2>&1 || true
-    fi
-    if [ -x "${PHP_Path}/bin/phpize" ]; then
-        ${PHP_Path}/bin/phpize --clean >/dev/null 2>&1 || true
-    fi
-}
+# Compatibility aliases
+Get_Dist_Name() { Check_Debian_Env; }
+Get_Dist_Version() { Check_Debian_Env; }
 
 Check_LNMPConf()
 {
-    if [ ! -s "${cur_dir}/lnmp.conf" ]; then
-        Echo_Red "lnmp.conf was not exsit!"
-        exit 1
-    fi
-    if [[ "${Download_Mirror}" = "" || "${MySQL_Data_Dir}" = "" || "${MariaDB_Data_Dir}" = "" || "${Default_Website_Dir}" = "" ]]; then
-        Echo_Red "Can't get values from lnmp.conf!"
-        exit 1
-    fi
-    if [[ "${MySQL_Data_Dir}" = "/" || "${MariaDB_Data_Dir}" = "/" || "${Default_Website_Dir}" = "/" ]]; then
-        Echo_Red "Can't set MySQL/MariaDB/Website Directory to / !"
-        exit 1
-    fi
-}
-
-Print_APP_Ver()
-{
-    echo "You will install ${Stack} stack."
-    if [ "${Stack}" != "lamp" ]; then
-        echo "${Nginx_Ver}"
-    fi
-
-    if [[ "${DBSelect}" =~ ^[123456]$ ]]; then
-        echo "${Mysql_Ver}"
-    elif [[ "${DBSelect}" =~ ^[789]|1[0-1]$ ]]; then
-        echo "${Mariadb_Ver}"
-    elif [ "${DBSelect}" = "0" ]; then
-        echo "Do not install MySQL/MariaDB!"
-    fi
-
-    echo "${Php_Ver}"
-
-    if [ "${Stack}" != "lnmp" ]; then
-        echo "${Apache_Ver}"
-    fi
-
-    if [ "${SelectMalloc}" = "2" ]; then
-        echo "${Jemalloc_Ver}"
-    elif [ "${SelectMalloc}" = "3" ]; then
-        echo "${TCMalloc_Ver}"
-    fi
-    echo "Enable InnoDB: ${InstallInnodb}"
-    echo "Print lnmp.conf infomation..."
-    echo "Download Mirror: ${Download_Mirror}"
-    echo "Nginx Additional Modules: ${Nginx_Modules_Options}"
-    echo "PHP Additional Modules: ${PHP_Modules_Options}"
-    if [ "${Enable_PHP_Fileinfo}" = "y" ]; then
-        echo "enable PHP fileinfo."
-    fi
-    if [ "${Enable_Nginx_Lua}" = "y" ]; then
-        echo "enable Nginx Lua."
-    fi
-    if [[ "${DBSelect}" =~ ^[123456]$ ]]; then
-        echo "Database Directory: ${MySQL_Data_Dir}"
-    elif [[ "${DBSelect}" =~ ^[789]|1[0-1]$ ]]; then
-        echo "Database Directory: ${MariaDB_Data_Dir}"
-    elif [ "${DBSelect}" = "0" ]; then
-        echo "Do not install MySQL/MariaDB!"
-    fi
-    echo "Default Website Directory: ${Default_Website_Dir}"
+    MySQL_Data_Dir="${MySQL_Data_Dir:-/usr/local/mysql/var}"
+    Default_Website_Dir="${Default_Website_Dir:-/home/wwwroot/default}"
+    Enable_Ngx_FancyIndex="${Enable_Ngx_FancyIndex:-n}"
+    Enable_Swap="${Enable_Swap:-y}"
+    Install_phpMyAdmin="${Install_phpMyAdmin:-y}"
+    Install_Composer="${Install_Composer:-y}"
+    Enable_PHP_Exif="${Enable_PHP_Exif:-y}"
+    Enable_PHP_Fileinfo="${Enable_PHP_Fileinfo:-y}"
+    Enable_PHP_Bz2="${Enable_PHP_Bz2:-y}"
+    Enable_PHP_Sodium="${Enable_PHP_Sodium:-y}"
+    Enable_PHP_Gmp="${Enable_PHP_Gmp:-y}"
+    Enable_PHP_Ldap="${Enable_PHP_Ldap:-n}"
+    Enable_PHP_Imap="${Enable_PHP_Imap:-n}"
+    PHP_Timezone="${PHP_Timezone:-Asia/Shanghai}"
+    PHP_Memory_Limit="${PHP_Memory_Limit:-512M}"
+    PHP_Max_Upload_Size="${PHP_Max_Upload_Size:-512M}"
 }
 
 Print_Sys_Info()
 {
-    echo "LNMP Version: ${LNMP_Ver}"
-    eval echo "${DISTRO} \${${DISTRO}_Version}"
-    cat /etc/issue
-    cat /etc/*-release
+    Echo_Blue "System: Debian ${Debian_Version} (${Debian_Codename}) | Arch: ${ARCH} | CPU: ${CPUCores} cores | RAM: ${MemTotal} MB"
     uname -a
-    MemTotal=$(awk '/MemTotal/ {printf( "%d\n", $2 / 1024 )}' /proc/meminfo)
-    echo "Memory is: ${MemTotal} MB "
-    df -h
-    Check_Openssl
-    Check_WSL
-    Check_Docker
-    if [ "${CheckMirror}" != "n" ]; then
-        echo "Server Location: ${country}"
+    df -h /
+}
+
+Print_APP_Ver()
+{
+    echo "You have chosen:"
+    echo "  Stack:  LNMP (Debian 13+ Source Build Edition)"
+    echo "  Nginx:  ${Nginx_Ver}"
+    if [ "${DBSelect}" = "0" ]; then
+        echo "  MySQL:  Do not install"
+    else
+        local mode="Source compile"
+        [ "${Bin}" = "y" ] && mode="Official generic binary (glibc2.28)"
+        echo "  MySQL:  ${Mysql_Ver} (${mode})"
+    fi
+    echo "  PHP:    ${Php_Ver}"
+    if [ "${SelectMalloc}" = "2" ]; then
+        echo "  Malloc: Jemalloc (Debian libjemalloc)"
+    else
+        echo "  Malloc: System glibc malloc"
     fi
 }
 
-StartUp()
+Press_Install()
 {
-    init_name=$1
-    echo "Add ${init_name} service at system startup..."
-    [[ "${isWSL}" = "" ]] && Check_WSL
-    [[ "${isDocker}" = "" ]] && Check_Docker
-    if [ "${isWSL}" = "n" ] && [ "${isDocker}" = "n" ] && command -v systemctl >/dev/null 2>&1 && [[ -s /etc/systemd/system/${init_name}.service || -s /lib/systemd/system/${init_name}.service || -s /usr/lib/systemd/system/${init_name}.service ]]; then
-        systemctl daemon-reload
-        systemctl enable ${init_name}.service
+    if [ "${LNMP_Auto:-n}" != "y" ]; then
+        echo ""
+        Echo_Green "Press any key to start installation... or press Ctrl+C to cancel."
+        read -r -n 1 -s _
+        echo ""
+    fi
+    start_time="$(date +%s)"
+}
+
+Press_Start()
+{
+    if [ "${LNMP_Auto:-n}" != "y" ]; then
+        echo ""
+        Echo_Green "Press any key to continue... or press Ctrl+C to cancel."
+        read -r -n 1 -s _
+        echo ""
+    fi
+}
+
+# Hardened HTTPS-only downloader (strict TLS verification, atomic write)
+Download_Files()
+{
+    local URL="$1"
+    local FileName="$2"
+
+    if [ -z "${URL}" ] || [ -z "${FileName}" ]; then
+        Echo_Red "Error: Download_Files requires URL and FileName."
+        return 1
+    fi
+
+    if [[ "${URL}" != https://* ]]; then
+        Echo_Red "Security Error: Refusing non-HTTPS URL: ${URL}"
+        return 1
+    fi
+
+    if [ -s "${FileName}" ]; then
+        echo "${FileName} [found]"
+        return 0
+    fi
+
+    echo "Downloading ${FileName} from ${URL}..."
+    local tmp_file="${FileName}.tmp.$$"
+    rm -f "${tmp_file}"
+
+    if command -v curl >/dev/null 2>&1; then
+        if curl --proto '=https' --tlsv1.2 -fL --retry 3 --retry-delay 2 --connect-timeout 30 --progress-bar -o "${tmp_file}" "${URL}"; then
+            mv -f "${tmp_file}" "${FileName}"
+            return 0
+        fi
+    elif command -v wget >/dev/null 2>&1; then
+        if wget --https-only --secure-protocol=TLSv1_2 --tries=3 --timeout=30 --progress=dot:mega -O "${tmp_file}" "${URL}"; then
+            mv -f "${tmp_file}" "${FileName}"
+            return 0
+        fi
     else
-        if [ "$PM" = "yum" ]; then
-            chkconfig --add ${init_name}
-            chkconfig ${init_name} on
-        elif [ "$PM" = "apt" ]; then
-            update-rc.d -f ${init_name} defaults
+        Echo_Red "Error: Neither curl nor wget is available."
+        return 1
+    fi
+
+    rm -f "${tmp_file}"
+    Echo_Yellow "Warning: Failed to download ${URL}"
+    return 1
+}
+
+Verify_Sha256()
+{
+    local FileName="$1"
+    local ExpectedSha="$2"
+
+    if [ -z "${ExpectedSha}" ]; then
+        return 0
+    fi
+
+    local ActualSha
+    ActualSha="$(sha256sum "${FileName}" | awk '{print $1}')"
+    if [ "${ActualSha}" != "${ExpectedSha}" ]; then
+        Echo_Red "Security Error: SHA256 mismatch for ${FileName}!"
+        Echo_Red "  Expected: ${ExpectedSha}"
+        Echo_Red "  Actual:   ${ActualSha}"
+        rm -f "${FileName}"
+        return 1
+    fi
+    Echo_Green "SHA256 verified: ${FileName}"
+    return 0
+}
+
+Test_Tarball()
+{
+    local FileName="$1"
+    case "${FileName}" in
+        *.tar.gz|*.tgz)
+            tar tzf "${FileName}" >/dev/null 2>&1
+            ;;
+        *.tar.bz2)
+            tar tjf "${FileName}" >/dev/null 2>&1
+            ;;
+        *.tar.xz)
+            tar tJf "${FileName}" >/dev/null 2>&1
+            ;;
+        *)
+            [ -s "${FileName}" ]
+            ;;
+    esac
+}
+
+Verify_Tarball()
+{
+    local FileName="$1"
+    local URL="${2:-}"
+
+    if [ ! -s "${FileName}" ]; then
+        Echo_Red "Error: ${FileName} is missing or empty."
+        return 1
+    fi
+
+    if Test_Tarball "${FileName}"; then
+        return 0
+    fi
+
+    Echo_Yellow "Warning: ${FileName} failed archive integrity check, re-downloading..."
+    rm -f "${FileName}"
+    if [ -n "${URL}" ]; then
+        Download_Files "${URL}" "${FileName}" || return 1
+    fi
+
+    if ! Test_Tarball "${FileName}"; then
+        Echo_Red "Error: Integrity verification failed for ${FileName}."
+        rm -f "${FileName}"
+        return 1
+    fi
+    return 0
+}
+
+Tar_Cd()
+{
+    local FileName="$1"
+    local DirName="${2:-}"
+
+    cd "${cur_dir}/src" || exit 1
+    if [ -n "${DirName}" ] && [ -d "${DirName}" ]; then
+        rm -rf "${DirName}"
+    fi
+
+    echo "Extracting ${FileName}..."
+    case "${FileName}" in
+        *.tar.gz|*.tgz)
+            tar zxf "${FileName}"
+            ;;
+        *.tar.bz2)
+            tar jxf "${FileName}"
+            ;;
+        *.tar.xz)
+            tar Jxf "${FileName}"
+            ;;
+        *)
+            Echo_Red "Error: Unsupported archive format: ${FileName}"
+            exit 1
+            ;;
+    esac
+
+    if [ -n "${DirName}" ]; then
+        echo "Entering ${DirName}..."
+        cd "${DirName}" || exit 1
+    fi
+}
+
+Download_MySQL_Tarball()
+{
+    local ver="$1"
+    local use_bin="${2:-n}"
+    local ver_short
+    ver_short="$(echo "${ver}" | sed 's/^mysql-//' | cut -d. -f1-2)"
+
+    local filename
+    if [ "${use_bin}" = "y" ]; then
+        filename="${ver}-linux-glibc2.28-${DB_ARCH}.tar.xz"
+    else
+        filename="${ver}.tar.gz"
+    fi
+
+    local primary_url="https://cdn.mysql.com/Downloads/MySQL-${ver_short}/${filename}"
+    local archive_url="https://cdn.mysql.com/archives/mysql-${ver_short}/${filename}"
+
+    if ! Download_Files "${primary_url}" "${filename}"; then
+        Download_Files "${archive_url}" "${filename}" || {
+            Echo_Red "Error: Failed to download ${filename} from official MySQL CDN."
+            return 1
+        }
+    fi
+    Verify_Tarball "${filename}" "${primary_url}"
+}
+
+Download_PHP_Tarball()
+{
+    local ver="$1"
+    local num_ver="${ver#php-}"
+    local filename="${ver}.tar.xz"
+    local url="https://www.php.net/distributions/${filename}"
+
+    if ! Download_Files "${url}" "${filename}"; then
+        Echo_Red "Error: Failed to download ${filename} from php.net."
+        return 1
+    fi
+    Verify_Tarball "${filename}" "${url}" || return 1
+
+    # Verify SHA256 against official php.net releases API when reachable
+    if command -v curl >/dev/null 2>&1; then
+        local expected_sha
+        expected_sha="$(curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 "https://www.php.net/releases/index.php?json&version=${num_ver}" 2>/dev/null \
+            | grep -oE "\"filename\":\"${filename}\"[^}]*\"sha256\":\"[0-9a-f]{64}\"" \
+            | grep -oE "[0-9a-f]{64}" | head -n 1 || true)"
+        if [ -n "${expected_sha}" ]; then
+            Verify_Sha256 "${filename}" "${expected_sha}" || return 1
         fi
     fi
+    return 0
+}
+
+Make_Install()
+{
+    local jobs="${CPUCores:-$(nproc 2>/dev/null || echo 1)}"
+    make -j "${jobs}" || make
+    make install
+}
+
+PHP_Make_Install()
+{
+    local jobs="${CPUCores:-$(nproc 2>/dev/null || echo 1)}"
+    make ZEND_EXTRA_LIBS='-liconv' -j "${jobs}" 2>/dev/null || make -j "${jobs}" || make
+    make install
+}
+
+Prepare_PHP_Ext_Build()
+{
+    export PKG_CONFIG_PATH="/usr/lib/${ARCH}-linux-gnu/pkgconfig:/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+}
+
+# Native systemd helpers
+StartUp()
+{
+    local svc="$1"
+    systemctl daemon-reload
+    systemctl enable "${svc}.service"
 }
 
 Remove_StartUp()
 {
-    init_name=$1
-    echo "Removing ${init_name} service at system startup..."
-    [[ "${isWSL}" = "" ]] && Check_WSL
-    [[ "${isDocker}" = "" ]] && Check_Docker
-    if [ "${isWSL}" = "n" ] && [ "${isDocker}" = "n" ] && command -v systemctl >/dev/null 2>&1 && [[ -s /etc/systemd/system/${init_name}.service || -s /lib/systemd/system/${init_name}.service || -s /usr/lib/systemd/system/${init_name}.service ]]; then
-        systemctl disable ${init_name}.service
-    else
-        if [ "$PM" = "yum" ]; then
-            chkconfig ${init_name} off
-            chkconfig --del ${init_name}
-        elif [ "$PM" = "apt" ]; then
-            update-rc.d -f ${init_name} remove
-        fi
-    fi
+    local svc="$1"
+    systemctl stop "${svc}.service" 2>/dev/null || true
+    systemctl disable "${svc}.service" 2>/dev/null || true
+    rm -f "/etc/systemd/system/${svc}.service"
+    systemctl daemon-reload
 }
 
-Check_CMPT()
+StartOrStop()
 {
-    if [[ "${DBSelect}" = "5" && "${Bin}" != "y" ]]; then
-        if echo "${Ubuntu_Version}" | grep -Eqi "^1[0-7]\." || echo "${Debian_Version}" | grep -Eqi "^[4-8]" || echo "${Raspbian_Version}" | grep -Eqi "^[4-8]" || echo "${CentOS_Version}" | grep -Eqi "^[4-7]"  || echo "${RHEL_Version}" | grep -Eqi "^[4-7]" || echo "${Fedora_Version}" | grep -Eqi "^2[0-3]"; then
-            Echo_Red "MySQL 8.0 please use latest linux distributions!"
-            exit 1
-        fi
-    fi
-    if [[ "${PHPSelect}" =~ ^1[0-3]$ ]]; then
-        if echo "${Ubuntu_Version}" | grep -Eqi "^1[0-7]\." || echo "${Debian_Version}" | grep -Eqi "^[4-8]" || echo "${Raspbian_Version}" | grep -Eqi "^[4-8]" || echo "${CentOS_Version}" | grep -Eqi "^[4-6]"  || echo "${RHEL_Version}" | grep -Eqi "^[4-6]" || echo "${Fedora_Version}" | grep -Eqi "^2[0-3]"; then
-            Echo_Red "PHP 7.4 and PHP 8.* please use latest linux distributions!"
-            exit 1
-        fi
-    fi
-    if [[ "${PHPSelect}" = "1" ]]; then
-        if echo "${Ubuntu_Version}" | grep -Eqi "^19|2[0-7]\." || echo "${Debian_Version}" | grep -Eqi "^1[0-9]" || echo "${Raspbian_Version}" | grep -Eqi "^1[0-9]" || echo "${Deepin_Version}" | grep -Eqi "^2[0-9]" || echo "${UOS_Version}" | grep -Eqi "^2[0-9]" || echo "${Fedora_Version}" | grep -Eqi "^29|3[0-9]"; then
-            Echo_Red "PHP 5.2 is not supported on very new linux versions such as Ubuntu 19+, Debian 10, Deepin 20+, Fedora 29+ etc."
-            exit 1
-        fi
-    fi
-}
-
-Color_Text()
-{
-  echo -e " \e[0;$2m$1\e[0m"
-}
-
-Echo_Red()
-{
-  echo $(Color_Text "$1" "31")
-}
-
-Echo_Green()
-{
-  echo $(Color_Text "$1" "32")
-}
-
-Echo_Yellow()
-{
-  echo $(Color_Text "$1" "33")
-}
-
-Echo_Blue()
-{
-  echo $(Color_Text "$1" "34")
-}
-
-Get_PHP_Ext_Dir()
-{
-    Cur_PHP_Version="`/usr/local/php/bin/php-config --version`"
-    zend_ext_dir="`/usr/local/php/bin/php-config --extension-dir`/"
-}
-
-Check_Stack()
-{
-    if [[ -s /usr/local/php/sbin/php-fpm && -s /usr/local/php/etc/php-fpm.conf && -s /etc/init.d/php-fpm && -s /usr/local/nginx/sbin/nginx ]]; then
-        Get_Stack="lnmp"
-    elif [[ -s /usr/local/nginx/sbin/nginx && -s /usr/local/apache/bin/httpd && -s /usr/local/apache/conf/httpd.conf && -s /etc/init.d/httpd && ! -s /usr/local/php/sbin/php-fpm ]]; then
-        Get_Stack="lnmpa"
-    elif [[ -s /usr/local/apache/bin/httpd && -s /usr/local/apache/conf/httpd.conf && -s /etc/init.d/httpd && ! -s /usr/local/php/sbin/php-fpm ]]; then
-        Get_Stack="lamp"
-    else
-        Get_Stack="unknow"
-    fi
+    local action="$1"
+    local svc="$2"
+    systemctl "${action}" "${svc}.service"
 }
 
 Check_DB()
 {
-    if [[ -s /usr/local/mariadb/bin/mysql && -s /usr/local/mariadb/bin/mysqld_safe && -s /etc/my.cnf ]]; then
-        MySQL_Bin="/usr/local/mariadb/bin/mysql"
-        MySQL_Config="/usr/local/mariadb/bin/mysql_config"
-        MySQL_Dir="/usr/local/mariadb"
-        Is_MySQL="n"
-        DB_Name="mariadb"
-    elif [[ -s /usr/local/mysql/bin/mysql && -s /usr/local/mysql/bin/mysqld_safe && -s /etc/my.cnf ]]; then
+    if [ -s /usr/local/mysql/bin/mysql ] && [ -s /usr/local/mysql/bin/mysqld ]; then
         MySQL_Bin="/usr/local/mysql/bin/mysql"
         MySQL_Config="/usr/local/mysql/bin/mysql_config"
         MySQL_Dir="/usr/local/mysql"
         Is_MySQL="y"
         DB_Name="mysql"
     else
-        Is_MySQL="None"
+        Is_MySQL="n"
         DB_Name="None"
     fi
+}
+
+Check_Stack()
+{
+    if [ -s /usr/local/php/sbin/php-fpm ] && [ -s /usr/local/nginx/sbin/nginx ]; then
+        Get_Stack="lnmp"
+    else
+        Get_Stack="unknow"
+    fi
+}
+
+Make_TempMycnf()
+{
+    cat >~/.my.cnf <<EOF
+[client]
+user=root
+password='$1'
+socket=/tmp/mysql.sock
+EOF
+    chmod 600 ~/.my.cnf
 }
 
 Do_Query()
 {
     echo "$1" >/tmp/.mysql.tmp
+    chmod 600 /tmp/.mysql.tmp
     Check_DB
-    ${MySQL_Bin} --defaults-file=~/.my.cnf </tmp/.mysql.tmp
-    return $?
-}
-
-Make_TempMycnf()
-{
-    cat >~/.my.cnf<<EOF
-[client]
-user=root
-password='$1'
-EOF
-    chmod 600 ~/.my.cnf
+    "${MySQL_Bin}" --defaults-file=~/.my.cnf </tmp/.mysql.tmp
+    local rc=$?
+    rm -f /tmp/.mysql.tmp
+    return ${rc}
 }
 
 Verify_DB_Password()
 {
     Check_DB
-    status=1
-    while [ $status -eq 1 ]; do
-        read -s -p "Enter current root password of Database (Password will not shown): " DB_Root_Password
+    if [ "${DB_Name}" = "None" ]; then
+        Echo_Red "Error: MySQL is not installed."
+        exit 1
+    fi
+    local status=1
+    while [ ${status} -eq 1 ]; do
+        read -r -s -p "Enter current root password of MySQL: " DB_Root_Password
+        echo ""
         Make_TempMycnf "${DB_Root_Password}"
-        Do_Query ""
-        status=$?
+        if Do_Query "" >/dev/null 2>&1; then
+            Echo_Green "OK, MySQL root password verified."
+            status=0
+        else
+            Echo_Red "Error: Incorrect MySQL root password, please try again."
+            status=1
+        fi
     done
-    echo "OK, MySQL root password correct."
 }
 
 TempMycnf_Clean()
 {
-    if [ -s ~/.my.cnf ]; then
-        rm -f ~/.my.cnf
-    fi
-    if [ -s /tmp/.mysql.tmp ]; then
-        rm -f /tmp/.mysql.tmp
-    fi
+    rm -f ~/.my.cnf /tmp/.mysql.tmp
 }
 
-StartOrStop()
+DB_Selection()
 {
-    local action=$1
-    local service=$2
-    [[ "${isWSL}" = "" ]] && Check_WSL
-    [[ "${isDocker}" = "" ]] && Check_Docker
-    if [ "${isWSL}" = "n" ] && [ "${isDocker}" = "n" ] && command -v systemctl >/dev/null 2>&1 && [[ -s /etc/systemd/system/${service}.service ]]; then
-        systemctl ${action} ${service}.service
-    else
-        /etc/init.d/${service} ${action}
+    if [ -z "${DBSelect:-}" ]; then
+        echo "========================================================================="
+        echo "Select MySQL Version to Install:"
+        echo "  0: Do not install MySQL"
+        echo "  1: Install MySQL 8.4 LTS (${Mysql_84_Ver}) [Default]"
+        echo "  2: Install MySQL 9.7 LTS (${Mysql_97_Ver})"
+        read -r -p "Enter your choice (0, 1 or 2, default 1): " DBSelect
     fi
-}
 
-Check_WSL() {
-    if [[ "$(< /proc/sys/kernel/osrelease)" == *[Mm]icrosoft* ]]; then
-        echo "running on WSL"
-        isWSL="y"
-    else
-        isWSL="n"
-    fi
-}
+    case "${DBSelect}" in
+        0)
+            echo "You chose not to install MySQL."
+            ;;
+        1|"")
+            DBSelect="1"
+            echo "Selected: MySQL 8.4 LTS (${Mysql_84_Ver})"
+            ;;
+        2)
+            echo "Selected: MySQL 9.7 LTS (${Mysql_97_Ver})"
+            ;;
+        *)
+            Echo_Yellow "Invalid choice '${DBSelect}', defaulting to MySQL 8.4 LTS (${Mysql_84_Ver})."
+            DBSelect="1"
+            ;;
+    esac
 
-Check_Docker() {
-    if [ -f /.dockerenv ]; then
-        echo "running on Docker"
-        isDocker="y"
-    elif [ -f /proc/1/cgroup ] && grep -q docker /proc/1/cgroup; then
-        echo "running on Docker"
-        isDocker="y"
-    elif [ -f /proc/self/cgroup ] && grep -q docker /proc/self/cgroup; then
-        echo "running on Docker"
-        isDocker="y"
-    else
-        isDocker="n"
-    fi
-}
+    if [ "${DBSelect}" != "0" ]; then
+        if [ -z "${Bin:-}" ]; then
+            echo ""
+            echo "MySQL installation method:"
+            echo "  n: Compile from official source code [Default, requires >= 4GB RAM/swap]"
+            echo "  y: Install official MySQL generic binary (linux-glibc2.28-${DB_ARCH}, much faster)"
+            read -r -p "Use official generic binary instead of compiling from source? (y/n, default n): " Bin
+        fi
+        if [ "${Bin}" != "y" ]; then
+            Bin="n"
+        fi
 
-Check_Openssl()
-{
-    if ! command -v openssl >/dev/null 2>&1; then
-        Echo_Blue "[+] Installing openssl..."
-        if [ "${PM}" = "yum" ]; then
-            yum install -y openssl
-        elif [ "${PM}" = "apt" ]; then
-            apt-get update -y
-            [[ $? -ne 0 ]] && apt-get update --allow-releaseinfo-change -y
-            apt-get install -y openssl
+        if [ -z "${DB_Root_Password:-}" ]; then
+            local default_pass
+            default_pass="$(openssl rand -base64 16 | tr -dc 'A-Za-z0-9' | head -c 16)"
+            echo ""
+            read -r -p "Set MySQL root password (leave empty for random '${default_pass}'): " DB_Root_Password
+            if [ -z "${DB_Root_Password}" ]; then
+                DB_Root_Password="${default_pass}"
+            fi
         fi
     fi
-    openssl version
-    if openssl version | grep -Eqi "OpenSSL 3.*"; then
-        isOpenSSL3='y'
-    fi
 }
+
+PHP_Selection()
+{
+    if [ -z "${PHPSelect:-}" ]; then
+        echo "========================================================================="
+        echo "Select PHP Version to Compile & Install:"
+        echo "  1: Install PHP 8.4 (${Php_84_Ver}) [Default - recommended for Nextcloud]"
+        echo "  2: Install PHP 8.5 (${Php_85_Ver})"
+        echo "  3: Install PHP 8.6 (${Php_86_Ver})"
+        read -r -p "Enter your choice (1, 2 or 3, default 1): " PHPSelect
+    fi
+
+    case "${PHPSelect}" in
+        1|"")
+            PHPSelect="1"
+            echo "Selected: PHP 8.4 (${Php_84_Ver})"
+            ;;
+        2)
+            echo "Selected: PHP 8.5 (${Php_85_Ver})"
+            ;;
+        3)
+            echo "Selected: PHP 8.6 (${Php_86_Ver})"
+            ;;
+        *)
+            Echo_Yellow "Invalid choice '${PHPSelect}', defaulting to PHP 8.4 (${Php_84_Ver})."
+            PHPSelect="1"
+            ;;
+    esac
+}
+
+Memory_Allocator_Selection()
+{
+    if [ -z "${SelectMalloc:-}" ]; then
+        echo "========================================================================="
+        echo "Select Memory Allocator:"
+        echo "  1: System default glibc malloc [Default]"
+        echo "  2: Jemalloc (Debian libjemalloc-dev)"
+        read -r -p "Enter your choice (1 or 2, default 1): " SelectMalloc
+    fi
+
+    case "${SelectMalloc}" in
+        2)
+            echo "Selected: Jemalloc"
+            ;;
+        *)
+            SelectMalloc="1"
+            echo "Selected: System glibc malloc"
+            ;;
+    esac
+}
+
+Display_Selection()
+{
+    DB_Selection
+    PHP_Selection
+    Memory_Allocator_Selection
+    Resolve_Selected_Versions
+}
+
+Dispaly_Selection() { Display_Selection; }

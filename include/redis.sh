@@ -1,134 +1,85 @@
 #!/usr/bin/env bash
+# Redis Server & phpredis Extension Installer (Debian 13+, Native Systemd)
 
 Install_Redis()
 {
-    echo "====== Installing Redis ======"
-    echo "Install ${Redis_Stable_Ver} Stable Version..."
+    echo "====== Installing Redis (${Redis_Stable_Ver} + ${PHPRedis_Ver}) ======"
     Press_Start
 
-    rm -f ${PHP_Path}/conf.d/007-redis.ini
+    rm -f "${PHP_Path}/conf.d/007-redis.ini"
     Addons_Get_PHP_Ext_Dir
     zend_ext="${zend_ext_dir}redis.so"
-    if [ -s "${zend_ext}" ]; then
-        rm -f "${zend_ext}"
-    fi
+    rm -f "${zend_ext}"
 
-    cd ${cur_dir}/src
-    if [ -s /usr/local/redis/bin/redis-server ]; then
-        echo "Redis server already exists."
+    cd "${cur_dir}/src" || exit 1
+    if [ -x /usr/local/redis/bin/redis-server ]; then
+        echo "Redis server already exists at /usr/local/redis."
     else
-        if gcc -dumpversion|grep -q "^[34]."; then
-            Redis_Stable_Ver='redis-5.0.9'
-        fi
-        Download_Files https://download.redis.io/releases/${Redis_Stable_Ver}.tar.gz ${Redis_Stable_Ver}.tar.gz
-        Tar_Cd ${Redis_Stable_Ver}.tar.gz ${Redis_Stable_Ver}
+        local redis_url="https://download.redis.io/releases/${Redis_Stable_Ver}.tar.gz"
+        Download_Files "${redis_url}" "${Redis_Stable_Ver}.tar.gz" || exit 1
+        Verify_Tarball "${Redis_Stable_Ver}.tar.gz" "${redis_url}" || exit 1
+        Tar_Cd "${Redis_Stable_Ver}.tar.gz" "${Redis_Stable_Ver}"
 
-        Get_OS_Bit
-        if [ "${Is_ARM}" = "y" ]; then
-            sed -i 's/FINAL_LIBS=-lm/FINAL_LIBS=-lm -latomic/' src/Makefile
-        fi
-        if [[ "${Is_64bit}" = "y" || "${Is_ARM}" = "y" ]]; then
-            make PREFIX=/usr/local/redis install
-        else
-            make CFLAGS="-march=i686" PREFIX=/usr/local/redis install
-        fi
-        mkdir -p /usr/local/redis/etc/
-        \cp redis.conf  /usr/local/redis/etc/
-        sed -i 's/daemonize no/daemonize yes/g' /usr/local/redis/etc/redis.conf
-        if ! grep -Eqi '^bind[[:space:]]*127.0.0.1' /usr/local/redis/etc/redis.conf; then
-            sed -i 's/^# bind 127.0.0.1/bind 127.0.0.1/g' /usr/local/redis/etc/redis.conf
-        fi
-        sed -i 's#^pidfile /var/run/redis_6379.pid#pidfile /var/run/redis.pid#g' /usr/local/redis/etc/redis.conf
-        cd ../
-        rm -rf ${cur_dir}/src/${Redis_Stable_Ver}
+        make -j "${CPUCores}" BUILD_TLS=yes || make -j "${CPUCores}"
+        make PREFIX=/usr/local/redis install
 
-        if command -v iptables >/dev/null 2>&1; then
-            if iptables -C INPUT -i lo -j ACCEPT; then
-                iptables -A INPUT -p tcp --dport 6379 -j DROP
-                if [ "$PM" = "yum" ]; then
-                    service iptables save
-                    service iptables reload
-                elif [ "$PM" = "apt" ]; then
-                    if [ -s /etc/init.d/netfilter-persistent ]; then
-                        /etc/init.d/netfilter-persistent save
-                        /etc/init.d/netfilter-persistent reload
-                    else
-                        /etc/init.d/iptables-persistent save
-                        /etc/init.d/iptables-persistent reload
-                    fi
-                fi
-            fi
-        fi
+        getent group redis >/dev/null || groupadd -r redis
+        id -u redis >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -M -g redis redis
+
+        mkdir -p /usr/local/redis/etc /usr/local/redis/var
+        cp redis.conf /usr/local/redis/etc/redis.conf
+        sed -i 's/^daemonize yes/daemonize no/' /usr/local/redis/etc/redis.conf
+        sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /usr/local/redis/etc/redis.conf
+        sed -i 's#^dir .*#dir /usr/local/redis/var#' /usr/local/redis/etc/redis.conf
+        chown -R redis:redis /usr/local/redis/etc /usr/local/redis/var
+
+        ln -sf /usr/local/redis/bin/redis-cli /usr/local/bin/redis-cli
+        ln -sf /usr/local/redis/bin/redis-server /usr/local/bin/redis-server
+
+        cp "${cur_dir}/systemd/redis.service" /etc/systemd/system/redis.service
+        StartUp redis
+        StartOrStop start redis
+
+        cd "${cur_dir}/src" || exit 1
+        rm -rf "${cur_dir}/src/${Redis_Stable_Ver}"
     fi
 
-    if [ -s ${PHPRedis_Ver} ]; then
-        rm -rf ${PHPRedis_Ver}
-    fi
+    rm -rf "${cur_dir}/src/${PHPRedis_Ver}"
+    local pecl_url="https://pecl.php.net/get/${PHPRedis_Ver}.tgz"
+    Download_Files "${pecl_url}" "${PHPRedis_Ver}.tgz" || exit 1
+    Verify_Tarball "${PHPRedis_Ver}.tgz" "${pecl_url}" || exit 1
+    Tar_Cd "${PHPRedis_Ver}.tgz" "${PHPRedis_Ver}"
 
-    if echo "${Cur_PHP_Version}" | grep -Eqi '^5.2.';then
-        Download_Files https://pecl.php.net/get/redis-2.2.7.tgz redis-2.2.7.tgz
-        Tar_Cd redis-2.2.7.tgz redis-2.2.7
-    elif echo "${Cur_PHP_Version}" | grep -Eqi '^5.[3456].';then
-        Download_Files https://pecl.php.net/get/redis-4.3.0.tgz redis-4.3.0.tgz
-        Tar_Cd redis-4.3.0.tgz redis-4.3.0
-    else
-        Download_Files https://pecl.php.net/get/${PHPRedis_Ver}.tgz ${PHPRedis_Ver}.tgz
-        Tar_Cd ${PHPRedis_Ver}.tgz ${PHPRedis_Ver}
-    fi
     Prepare_PHP_Ext_Build
-    ${PHP_Path}/bin/phpize
-    ./configure --with-php-config=${PHP_Path}/bin/php-config
+    "${PHP_Path}/bin/phpize"
+    ./configure --with-php-config="${PHP_Path}/bin/php-config"
     Make_Install
-    cd ../
+    cd "${cur_dir}/src" || exit 1
+    rm -rf "${cur_dir}/src/${PHPRedis_Ver}"
 
-    cat >${PHP_Path}/conf.d/007-redis.ini<<EOF
-extension = "redis.so"
+    cat >"${PHP_Path}/conf.d/007-redis.ini" <<EOF
+extension=redis.so
 EOF
 
-    \cp ${cur_dir}/init.d/init.d.redis /etc/init.d/redis
-    \cp ${cur_dir}/init.d/redis.service /etc/systemd/system/redis.service
-    chmod +x /etc/init.d/redis
-    echo "Add to auto startup..."
-    StartUp redis
     Restart_PHP
-    StartOrStop start redis
 
-    echo "Copy Redis PHP Test file..."
-    \cp ${cur_dir}/conf/redis.php ${Default_Website_Dir}/redis.php
-
-    if [ -s "${zend_ext}" ] && [ -s /usr/local/redis/bin/redis-server ]; then
-        Echo_Green "====== Redis install completed ======"
-        Echo_Green "Redis installed successfully, enjoy it!"
+    if [ -s "${zend_ext}" ] && [ -x /usr/local/redis/bin/redis-server ]; then
+        Echo_Green "====== Redis & phpredis install completed ======"
     else
-        rm -f ${PHP_Path}/conf.d/007-redis.ini
+        rm -f "${PHP_Path}/conf.d/007-redis.ini"
         Echo_Red "Redis install failed!"
+        exit 1
     fi
 }
 
 Uninstall_Redis()
 {
-    echo "You will uninstall Redis..."
+    echo "Uninstalling Redis..."
     Press_Start
-    rm -f ${PHP_Path}/conf.d/007-redis.ini
+    rm -f "${PHP_Path}/conf.d/007-redis.ini"
     Restart_PHP
     Remove_StartUp redis
-    echo "Delete Redis files..."
     rm -rf /usr/local/redis
-    rm -rf /etc/init.d/redis
-    if command -v iptables >/dev/null 2>&1; then
-        iptables -D INPUT -p tcp --dport 6379 -j DROP
-        if [ "$PM" = "yum" ]; then
-            service iptables save
-            service iptables reload
-        elif [ "$PM" = "apt" ]; then
-            if [ -s /etc/init.d/netfilter-persistent ]; then
-                /etc/init.d/netfilter-persistent save
-                /etc/init.d/netfilter-persistent reload
-            else
-                /etc/init.d/iptables-persistent save
-                /etc/init.d/iptables-persistent reload
-            fi
-        fi
-    fi
+    rm -f /usr/local/bin/redis-cli /usr/local/bin/redis-server
     Echo_Green "Uninstall Redis completed."
 }

@@ -1,39 +1,27 @@
 #!/usr/bin/env bash
-export PATH=$PATH:/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
+# Remove open_basedir restriction for a website (Debian 13+ LNMP Edition)
+set -euo pipefail
 
-# Check if user is root
-if [ $(id -u) != "0" ]; then
+if [ "$(id -u)" != "0" ]; then
     echo "Error: You must be root to run this script!"
     exit 1
 fi
 
-echo "+-------------------------------------------------------------------+"
-echo "|   Remove open_basedir restrication for LNMP, Written by Licess    |"
-echo "+-------------------------------------------------------------------+"
-echo "|       A tool to remove open_basedir restrication for LNMP         |"
-echo "+-------------------------------------------------------------------+"
-echo "|       For more information please visit https://lnmp.org          |"
-echo "+-------------------------------------------------------------------+"
-echo "|          Usage: ./remove_open_basedir_restrication.sh             |"
-echo "+-------------------------------------------------------------------+"
+read -r -p "Enter website root directory: " website_root
+if [ ! -d "${website_root}" ]; then
+    echo "Error: Directory '${website_root}' does not exist."
+    exit 1
+fi
 
-website_root=''
+if [ -f "${website_root}/.user.ini" ]; then
+    chattr -i "${website_root}/.user.ini" 2>/dev/null || true
+    rm -f "${website_root}/.user.ini"
+fi
 
-while :;do
-    read -p "Enter website root directory: " website_root
-    if [ -d "${website_root}" ]; then
-        if [ -f ${website_root}/.user.ini ];then
-            chattr -i ${website_root}/.user.ini
-            rm -f ${website_root}/.user.ini
-            sed -i 's/^fastcgi_param PHP_ADMIN_VALUE/#fastcgi_param PHP_ADMIN_VALUE/g' /usr/local/nginx/conf/fastcgi.conf
-            /etc/init.d/php-fpm restart
-            /etc/init.d/nginx reload
-            echo "done."
-        else
-            echo "${website_root}/.user.ini is not exist!"
-        fi
-        break
-    else
-        echo "${website_root} is not directory or not exist!"
-    fi
-done
+if [ -f /usr/local/nginx/conf/fastcgi.conf ]; then
+    sed -i 's/^fastcgi_param PHP_ADMIN_VALUE/#fastcgi_param PHP_ADMIN_VALUE/g' /usr/local/nginx/conf/fastcgi.conf
+fi
+
+systemctl restart php-fpm.service
+systemctl reload nginx.service
+echo "open_basedir restriction removed."

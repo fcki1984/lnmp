@@ -1,89 +1,57 @@
 #!/usr/bin/env bash
+# Website & MySQL Backup Script (Debian 13+ LNMP Edition)
+set -euo pipefail
 
-#Funciont: Backup website and mysql database
-#Author: licess
-#Website: https://lnmp.org
-
-#IMPORTANT!!!Please Setting the following Values!
-
-Backup_Home="/home/backup/"
+# ====== Configure These Values Before Running ======
+Backup_Home="/home/backup"
 MySQL_Dump="/usr/local/mysql/bin/mysqldump"
-######~Set Directory you want to backup~######
-Backup_Dir=("/home/wwwroot/vpser.net" "/home/wwwroot/lnmp.org")
 
-######~Set MySQL Database you want to backup~######
-Backup_Database=("lnmp" "vpser")
+# Directories to back up (e.g. Nextcloud, photo gallery)
+Backup_Dir=("/home/wwwroot/nextcloud")
 
-######~Set MySQL UserName and password~######
-MYSQL_UserName='root'
-MYSQL_PassWord='yourrootpassword'
+# MySQL databases to back up
+Backup_Database=("nextcloud")
 
-######~Enable Ftp Backup~######
-Enable_FTP=0
-# 0: enable; 1: disable
-######~Set FTP Information~######
-FTP_Host='1.2.3.4'
-FTP_Username='vpser.net'
-FTP_Password='yourftppassword'
-FTP_Dir="backup"
+# MySQL credentials (recommended: use a chmod 600 ~/.my.cnf instead of hardcoding password)
+MYSQL_UserName="root"
+MYSQL_PassWord=""
+MYSQL_DefaultsFile="/root/.my.cnf"
 
-#Values Setting END!
+# Retention in days
+Keep_Days=7
+# ===================================================
 
-TodayWWWBackup=www-*-$(date +"%Y%m%d").tar.gz
-TodayDBBackup=db-*-$(date +"%Y%m%d").sql
-OldWWWBackup=www-*-$(date -d -3day +"%Y%m%d").tar.gz
-OldDBBackup=db-*-$(date -d -3day +"%Y%m%d").sql
+Today="$(date +"%Y%m%d")"
+mkdir -p "${Backup_Home}"
 
-Backup_Dir()
-{
-    Backup_Path=$1
-    Dir_Name=`echo ${Backup_Path##*/}`
-    Pre_Dir=`echo ${Backup_Path}|sed 's/'${Dir_Name}'//g'`
-    tar zcf ${Backup_Home}www-${Dir_Name}-$(date +"%Y%m%d").tar.gz -C ${Pre_Dir} ${Dir_Name}
-}
-Backup_Sql()
-{
-    ${MySQL_Dump} -u$MYSQL_UserName -p$MYSQL_PassWord $1 > ${Backup_Home}db-$1-$(date +"%Y%m%d").sql
-}
-
-if [ ! -f ${MySQL_Dump} ]; then  
-    echo "mysqldump command not found.please check your setting."
+if [ ! -x "${MySQL_Dump}" ]; then
+    echo "Error: mysqldump not found at ${MySQL_Dump}."
     exit 1
 fi
 
-if [ ! -d ${Backup_Home} ]; then  
-    mkdir -p ${Backup_Home}
-fi
-
-if [ ${Enable_FTP} = 0 ]; then
-    type lftp >/dev/null 2>&1 || { echo >&2 "lftp command not found. Install: centos:yum install lftp,debian/ubuntu:apt-get install lftp."; }
-fi
-
-echo "Backup website files..."
-for dd in ${Backup_Dir[@]};do
-    Backup_Dir ${dd}
+echo "[+] Backing up website directories..."
+for dir in "${Backup_Dir[@]}"; do
+    if [ -d "${dir}" ]; then
+        parent_dir="$(dirname "${dir}")"
+        base_name="$(basename "${dir}")"
+        tar -czf "${Backup_Home}/www-${base_name}-${Today}.tar.gz" -C "${parent_dir}" "${base_name}"
+    else
+        echo "Warning: directory '${dir}' does not exist, skipping."
+    fi
 done
 
-echo "Backup Databases..."
-for db in ${Backup_Database[@]};do
-    Backup_Sql ${db}
+echo "[+] Backing up MySQL databases..."
+for db in "${Backup_Database[@]}"; do
+    if [ -r "${MYSQL_DefaultsFile}" ] && [ -z "${MYSQL_PassWord}" ]; then
+        "${MySQL_Dump}" --defaults-extra-file="${MYSQL_DefaultsFile}" --single-transaction --routines --triggers "${db}" \
+            | gzip > "${Backup_Home}/db-${db}-${Today}.sql.gz"
+    else
+        MYSQL_PWD="${MYSQL_PassWord}" "${MySQL_Dump}" -u"${MYSQL_UserName}" --single-transaction --routines --triggers "${db}" \
+            | gzip > "${Backup_Home}/db-${db}-${Today}.sql.gz"
+    fi
 done
 
-echo "Delete old backup files..."
-rm -f ${Backup_Home}${OldWWWBackup}
-rm -f ${Backup_Home}${OldDBBackup}
+echo "[+] Pruning backups older than ${Keep_Days} days..."
+find "${Backup_Home}" -maxdepth 1 -type f \( -name 'www-*.tar.gz' -o -name 'db-*.sql.gz' \) -mtime +"${Keep_Days}" -delete
 
-if [ ${Enable_FTP} = 0 ]; then
-    echo "Uploading backup files to ftp..."
-    cd ${Backup_Home}
-    lftp ${FTP_Host} -u ${FTP_Username},${FTP_Password} << EOF
-cd ${FTP_Dir}
-mrm ${OldWWWBackup}
-mrm ${OldDBBackup}
-mput ${TodayWWWBackup}
-mput ${TodayDBBackup}
-bye
-EOF
-
-echo "complete."
-fi
+echo "[+] Backup completed: ${Backup_Home}"

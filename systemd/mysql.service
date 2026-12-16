@@ -1,0 +1,19 @@
+[Unit]
+Description=MySQL Community Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mysql
+Group=mysql
+ExecStart=/usr/local/mysql/bin/mysqld --defaults-file=/etc/my.cnf
+TimeoutStartSec=300
+TimeoutStopSec=300
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+PrivateTmp=false
+
+[Install]
+WantedBy=multi-user.target

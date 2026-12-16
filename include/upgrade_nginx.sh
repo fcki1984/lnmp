@@ -1,96 +1,89 @@
 #!/usr/bin/env bash
+# Nginx Upgrade Script (Debian 13+, System OpenSSL 3 + PCRE2 + Systemd)
 
 Upgrade_Nginx()
 {
-    Cur_Nginx_Version=`/usr/local/nginx/sbin/nginx -v 2>&1 | cut -c22-`
-
-    if [ -s /usr/local/include/jemalloc/jemalloc.h ] && /usr/local/nginx/sbin/nginx -V 2>&1|grep -Eqi 'ljemalloc'; then
-        NginxMAOpt="--with-ld-opt='-ljemalloc'"
-    elif [ -s /usr/local/include/gperftools/tcmalloc.h ] && grep -Eqi "google_perftools_profiles" /usr/local/nginx/conf/nginx.conf; then
-        NginxMAOpt='--with-google_perftools_module'
-    else
-        NginxMAOpt=""
-    fi
-
-    Nginx_Version=""
-    echo "Current Nginx Version:${Cur_Nginx_Version}"
-    echo "You can get version number from https://nginx.org/en/download.html"
-    read -p "Please enter nginx version you want, (example: 1.20.2): " Nginx_Version
-    if [ "${Nginx_Version}" = "" ]; then
-        echo "Error: You must enter a nginx version!!"
+    if [ ! -x /usr/local/nginx/sbin/nginx ]; then
+        Echo_Red "Error: Nginx is not installed at /usr/local/nginx."
         exit 1
     fi
-    echo "+---------------------------------------------------------+"
-    echo "|    You will upgrade nginx version to ${Nginx_Version}"
-    echo "+---------------------------------------------------------+"
 
+    local cur_nginx_ver
+    cur_nginx_ver="$(/usr/local/nginx/sbin/nginx -v 2>&1 | awk -F/ '{print $2}')"
+    echo "Current Nginx version: ${cur_nginx_ver}"
+    echo "Check latest versions at: https://nginx.org/en/download.html"
+
+    local default_ver="${Nginx_Ver#nginx-}"
+    read -r -p "Enter target Nginx version (e.g. ${default_ver}): " Nginx_Version
+    Nginx_Version="${Nginx_Version:-${default_ver}}"
+    if ! [[ "${Nginx_Version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        Echo_Red "Error: Invalid Nginx version format '${Nginx_Version}'."
+        exit 1
+    fi
+
+    echo "Upgrading Nginx: ${cur_nginx_ver} -> ${Nginx_Version}"
     Press_Start
 
-    echo "============================check files=================================="
-    cd ${cur_dir}/src
-    if [ -s nginx-${Nginx_Version}.tar.gz ]; then
-        echo "nginx-${Nginx_Version}.tar.gz [found]"
-    else
-        echo "Notice: nginx-${Nginx_Version}.tar.gz not found!!!download now......"
-        wget -c --progress=dot:giga https://nginx.org/download/nginx-${Nginx_Version}.tar.gz
-        if [ $? -eq 0 ]; then
-            echo "Download nginx-${Nginx_Version}.tar.gz successfully!"
-        else
-            echo "You enter Nginx Version was:"${Nginx_Version}
-            Echo_Red "Error! You entered a wrong version number, please check!"
-            sleep 5
-            exit 1
-        fi
-    fi
-    echo "============================check files=================================="
+    cd "${cur_dir}/src" || exit 1
+    local tarball="nginx-${Nginx_Version}.tar.gz"
+    local url="https://nginx.org/download/${tarball}"
+    Download_Files "${url}" "${tarball}" || exit 1
+    Verify_Tarball "${tarball}" "${url}" || exit 1
 
-    Install_Nginx_Openssl
-    Install_Nginx_Lua
-    Install_Pcre
     Install_Ngx_FancyIndex
-    Tar_Cd nginx-${Nginx_Version}.tar.gz nginx-${Nginx_Version}
-    Get_Dist_Version
-    if [[ "${DISTRO}" = "Fedora" && ${Fedora_Version} -ge 28 ]]; then
-        patch -p1 < ${cur_dir}/src/patch/nginx-libxcrypt.patch
+    Tar_Cd "${tarball}" "nginx-${Nginx_Version}"
+
+    local configure_args=(
+        --user=www
+        --group=www
+        --prefix=/usr/local/nginx
+        --with-http_stub_status_module
+        --with-http_ssl_module
+        --with-http_v2_module
+        --with-http_v3_module
+        --with-http_gzip_static_module
+        --with-http_sub_module
+        --with-http_realip_module
+        --with-stream
+        --with-stream_ssl_module
+        --with-stream_ssl_preread_module
+        --with-pcre-jit
+        --with-threads
+        --with-file-aio
+    )
+
+    if /usr/local/nginx/sbin/nginx -V 2>&1 | grep -q 'ljemalloc'; then
+        configure_args+=(--with-ld-opt="-ljemalloc")
     fi
-    Nginx_Ver_Com=$(${cur_dir}/include/version_compare 1.14.2 ${Nginx_Version})
-    if gcc -dumpversion|grep -q "^[8]" && [ "${Nginx_Ver_Com}" == "1" ]; then
-        patch -p1 < ${cur_dir}/src/patch/nginx-gcc8.patch
+    if [ "${#Ngx_FancyIndex_Args[@]}" -gt 0 ]; then
+        configure_args+=("${Ngx_FancyIndex_Args[@]}")
     fi
-    Nginx_Ver_Com=$(${cur_dir}/include/version_compare 1.9.4 ${Nginx_Version})
-    if [[ "${Nginx_Ver_Com}" == "0" ||  "${Nginx_Ver_Com}" == "1" ]]; then
-        ./configure --user=www --group=www --prefix=/usr/local/nginx --with-http_stub_status_module --with-http_ssl_module --with-http_spdy_module --with-http_gzip_static_module --with-ipv6 --with-http_sub_module --with-http_realip_module ${Nginx_With_Openssl} ${Nginx_With_Pcre} ${Nginx_Module_Lua} ${NginxMAOpt} ${Ngx_FancyIndex} ${Nginx_Modules_Options}
+    if [ -n "${Nginx_Modules_Options:-}" ]; then
+        # shellcheck disable=SC2206
+        local extra_opts=(${Nginx_Modules_Options})
+        configure_args+=("${extra_opts[@]}")
+    fi
+
+    ./configure "${configure_args[@]}" || {
+        Echo_Red "Error: Nginx configure failed."
+        exit 1
+    }
+    make -j "${CPUCores}" || make || {
+        Echo_Red "Error: Nginx build failed."
+        exit 1
+    }
+
+    mv /usr/local/nginx/sbin/nginx "/usr/local/nginx/sbin/nginx.${Upgrade_Date}"
+    cp objs/nginx /usr/local/nginx/sbin/nginx
+
+    if /usr/local/nginx/sbin/nginx -t; then
+        echo "Reloading Nginx with new binary..."
+        make upgrade || systemctl restart nginx.service
+        rm -rf "${cur_dir}/src/nginx-${Nginx_Version}"
+        Echo_Green "Nginx upgraded successfully to $(/usr/local/nginx/sbin/nginx -v 2>&1)"
     else
-        ./configure --user=www --group=www --prefix=/usr/local/nginx --with-http_stub_status_module --with-http_ssl_module --with-http_v2_module --with-http_v3_module --with-http_gzip_static_module --with-http_sub_module --with-stream --with-stream_ssl_module --with-stream_ssl_preread_module --with-http_realip_module ${Nginx_With_Openssl} ${Nginx_With_Pcre} ${Nginx_Module_Lua} ${NginxMAOpt} ${Ngx_FancyIndex} ${Nginx_Modules_Options}
-    fi
-    make -j `grep 'processor' /proc/cpuinfo | wc -l`
-    if [ $? -ne 0 ]; then
-        make
-    fi
-
-    mv /usr/local/nginx/sbin/nginx /usr/local/nginx/sbin/nginx.${Upgrade_Date}
-    \cp objs/nginx /usr/local/nginx/sbin/nginx
-    echo "Test nginx configure file..."
-    /usr/local/nginx/sbin/nginx -t
-    echo "upgrade..."
-    make upgrade
-
-    cd ${cur_dir} && rm -rf ${cur_dir}/src/nginx-${Nginx_Version}
-    if [ "${Enable_Nginx_Lua}" = 'y' ]; then
-        if ! grep -q 'lua_package_path "/usr/local/nginx/lib/lua/?.lua";' /usr/local/nginx/conf/nginx.conf; then
-            sed -i "/server_tokens off;/i\        lua_package_path \"/usr/local/nginx/lib/lua/?.lua\";\n" /usr/local/nginx/conf/nginx.conf
-        fi
-        if ! grep -q "content_by_lua 'ngx.say(\"hello world\")';" /usr/local/nginx/conf/nginx.conf; then
-            sed -i "/location \/nginx_status/i\        location /lua\n        {\n            default_type text/html;\n            content_by_lua 'ngx.say\(\"hello world\"\)';\n        }\n" /usr/local/nginx/conf/nginx.conf
-        fi
-    fi
-
-    echo "Checking ..."
-    if [[ -s /usr/local/nginx/conf/nginx.conf && -s /usr/local/nginx/sbin/nginx ]]; then
-        echo "Program will display Nginx Version......"
-        /usr/local/nginx/sbin/nginx -v
-        Echo_Green "======== upgrade nginx completed ======"
-    else
-        Echo_Red "Error: Nginx upgrade failed."
+        Echo_Red "Error: nginx -t failed! Rolling back to previous binary..."
+        mv "/usr/local/nginx/sbin/nginx.${Upgrade_Date}" /usr/local/nginx/sbin/nginx
+        exit 1
     fi
 }

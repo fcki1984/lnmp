@@ -1,78 +1,41 @@
 #!/usr/bin/env bash
+# PHP Sodium Extension Installer (Debian 13+)
 
 Install_PHP_Sodium()
 {
-    cd ${cur_dir}/src
     echo "====== Installing PHP Sodium ======"
     Press_Start
 
     Addons_Get_PHP_Ext_Dir
-    if echo "${Cur_PHP_Version}" | grep -Eqi '^5.[2-6].'; then
-        zend_ext="${zend_ext_dir}libsodium.so"
-    else
-        zend_ext="${zend_ext_dir}sodium.so"
+    zend_ext="${zend_ext_dir}sodium.so"
+
+    if "${PHP_Path}/bin/php" -m | grep -qi '^sodium$'; then
+        Echo_Red "PHP module 'sodium' is already loaded."
+        exit 0
     fi
 
-    ${PHP_Path}/bin/php -m|grep sodium
-    if [ $? -eq 0 ]; then
-        Echo_Red "PHP Module 'sodium' already loaded!"
-        exit 1
-    fi
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -y
+    apt-get --no-install-recommends install -y libsodium-dev
 
-    if [ "$PM" = "yum" ]; then
-        if [ "${DISTRO}" = "Oracle" ]; then
-            yum -y install oracle-epel-release
-        else
-            yum -y install epel-release
-        fi
-        yum -y install libsodium-devel
-    elif [ "$PM" = "apt" ]; then
-        apt-get install -y libsodium-dev
-    fi
+    Download_PHP_Src
+    Tar_Cd "php-${Cur_PHP_Version}.tar.xz" "php-${Cur_PHP_Version}/ext/sodium"
+    Prepare_PHP_Ext_Build
+    "${PHP_Path}/bin/phpize"
+    ./configure --with-php-config="${PHP_Path}/bin/php-config"
+    Make_Install
+    cd "${cur_dir}/src" || exit 1
+    rm -rf "php-${Cur_PHP_Version}"
 
-    if echo "${Cur_PHP_Version}" | grep -Eqi '^7.[234].|8.[0-4].'; then
-        Download_PHP_Src
-
-        Tar_Cd php-${Cur_PHP_Version}.tar.bz2 php-${Cur_PHP_Version}/ext/sodium
-        ${PHP_Path}/bin/phpize
-        ./configure --with-php-config=${PHP_Path}/bin/php-config
-        make && make install
-        cd -
-        rm -rf php-${Cur_PHP_Version}
-    elif echo "${Cur_PHP_Version}" | grep -Eqi '^7.[01].'; then
-        Download_Files https://pecl.php.net/get/${PHPSodium_Ver}.tgz ${PHPSodium_Ver}.tgz
-        Tar_Cd ${PHPSodium_Ver}.tgz ${PHPSodium_Ver}
-        ${PHP_Path}/bin/phpize
-        ./configure --with-php-config=${PHP_Path}/bin/php-config
-        make && make install
-        cd -
-        rm -rf ${PHPSodium_Ver}
-    elif echo "${Cur_PHP_Version}" | grep -Eqi '^5.[3-6].'; then
-        Download_Files https://pecl.php.net/get/libsodium-1.0.7.tgz libsodium-1.0.7.tgz
-        Tar_Cd libsodium-1.0.7.tgz libsodium-1.0.7
-        ${PHP_Path}/bin/phpize
-        ./configure --with-php-config=${PHP_Path}/bin/php-config
-        make && make install
-        cd -
-        rm -rf libsodium-1.0.7
-    elif echo "${Cur_PHP_Version}" | grep -Eqi '^5.2.'; then
-        Echo_Red "PHP Sodium does not support PHP 5.2!"
-        exit 1
-    fi
-
-    if echo "${Cur_PHP_Version}" | grep -Eqi '^5.[3-6].'; then
-        echo 'extension = "libsodium.so"' > ${PHP_Path}/conf.d/009-sodium.ini
-    else
-        echo 'extension = "sodium.so"' > ${PHP_Path}/conf.d/009-sodium.ini
-    fi
+    cat >"${PHP_Path}/conf.d/009-sodium.ini" <<EOF
+extension=sodium.so
+EOF
 
     Restart_PHP
     if [ -s "${zend_ext}" ]; then
-        Echo_Green "====== PHP Sodium install completed ======"
-        Echo_Green "PHP Sodium installed successfully, enjoy it!"
-        exit 0
+        Echo_Green "====== PHP Sodium installed successfully ======"
     else
-        rm -f ${PHP_Path}/conf.d/009-sodium.ini
+        rm -f "${PHP_Path}/conf.d/009-sodium.ini"
         Echo_Red "PHP Sodium install failed!"
         exit 1
     fi
@@ -80,9 +43,9 @@ Install_PHP_Sodium()
 
 Uninstall_PHP_Sodium()
 {
-    echo "You will uninstall PHP Sodium..."
+    echo "Uninstalling PHP Sodium..."
     Press_Start
-    rm -f ${PHP_Path}/conf.d/009-sodium.ini
+    rm -f "${PHP_Path}/conf.d/009-sodium.ini"
     Restart_PHP
     Echo_Green "Uninstall PHP Sodium completed."
 }

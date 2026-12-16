@@ -1,71 +1,43 @@
 #!/usr/bin/env bash
-export PATH=$PATH:/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
+# Reset MySQL 8.4 LTS / 9.7 LTS root password (Debian 13+, Native Systemd)
+set -euo pipefail
 
-# Check if user is root
-if [ $(id -u) != "0" ]; then
+if [ "$(id -u)" != "0" ]; then
     echo "Error: You must be root to run this script!"
     exit 1
 fi
 
-echo "+-------------------------------------------------------------------+"
-echo "|   Reset MySQL/MariaDB root Password for LNMP, Written by Licess   |"
-echo "+-------------------------------------------------------------------+"
-echo "|       A tool to reset MySQL/MariaDB root password for LNMP        |"
-echo "+-------------------------------------------------------------------+"
-echo "|       For more information please visit https://lnmp.org          |"
-echo "+-------------------------------------------------------------------+"
-echo "|           Usage: ./reset_mysql_root_password.sh                   |"
-echo "+-------------------------------------------------------------------+"
-
-if [ -s /usr/local/mariadb/bin/mysql ]; then
-    DB_Name="mariadb"
-    DB_Ver=`/usr/local/mariadb/bin/mysql_config --version`
-elif [ -s /usr/local/mysql/bin/mysql ]; then
-    DB_Name="mysql"
-    DB_Ver=`/usr/local/mysql/bin/mysql_config --version`
-else
-    echo "MySQL/MariaDB not found!"
+if [ ! -x /usr/local/mysql/bin/mysqld ]; then
+    echo "Error: MySQL is not installed at /usr/local/mysql."
     exit 1
 fi
 
-while :;do
-    DB_Root_Password=""
-    read -p "Enter New ${DB_Name} root password: " DB_Root_Password
-    if [ "${DB_Root_Password}" = "" ]; then
-        echo "Error: Password can't be NULL!!"
-    else
-        break
-    fi
-done
+read -r -s -p "Enter new MySQL root password: " DB_Root_Password
+echo ""
+if [ -z "${DB_Root_Password}" ]; then
+    echo "Error: Password cannot be empty."
+    exit 1
+fi
 
-echo "Stoping ${DB_Name}..."
-/etc/init.d/${DB_Name} stop
-echo "Starting ${DB_Name} with skip grant tables"
-/usr/local/${DB_Name}/bin/mysqld_safe --skip-grant-tables >/dev/null 2>&1 &
-sleep 5
-echo "update ${DB_Name} root password..."
-if echo "${DB_Ver}" | grep -Eqi '^8.|^5.7.|^10.[2345678].'; then
-    /usr/local/${DB_Name}/bin/mysql -u root << EOF
+escaped_pass="${DB_Root_Password//\'/\'\'}"
+init_sql="$(mktemp /tmp/mysql-reset-XXXXXX.sql)"
+chmod 600 "${init_sql}"
+chown mysql:mysql "${init_sql}"
+cat >"${init_sql}" <<EOF
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${escaped_pass}';
 FLUSH PRIVILEGES;
-ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_Root_Password}';
 EOF
-else
-    /usr/local/${DB_Name}/bin/mysql -u root << EOF
-update mysql.user set password = Password('${DB_Root_Password}') where User = 'root';
-EOF
-fi
 
-if [ $? -eq 0 ]; then
-    echo "Password reset succesfully. Now killing mysqld softly"
-    if command -v killall >/dev/null 2>&1; then
-        killall mysqld
-    else
-        kill `pidof mysqld`
-    fi
-    sleep 5
-    echo "Restarting the actual ${DB_Name} service"
-    /etc/init.d/${DB_Name} start
-    echo "Password successfully reset to '${DB_Root_Password}'"
-else
-    echo "Reset ${DB_Name} root password failed!"
-fi
+echo "Stopping MySQL service..."
+systemctl stop mysql.service
+
+echo "Applying new root password via --init-file..."
+su -s /bin/bash mysql -c "/usr/local/mysql/bin/mysqld --defaults-file=/etc/my.cnf --init-file='${init_sql}' --daemonize"
+sleep 3
+/usr/local/mysql/bin/mysqladmin --socket=/tmp/mysql.sock -u root -p"${DB_Root_Password}" shutdown 2>/dev/null || pkill -TERM mysqld || true
+sleep 2
+rm -f "${init_sql}"
+
+echo "Starting MySQL service..."
+systemctl start mysql.service
+echo "MySQL root password reset completed."

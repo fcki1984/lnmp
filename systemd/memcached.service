@@ -1,0 +1,17 @@
+[Unit]
+Description=Memcached High-Performance Memory Object Caching System
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+ExecStart=/usr/local/memcached/bin/memcached -l 127.0.0.1 -p 11211 -m 128 -c 1024
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+PrivateTmp=false
+
+[Install]
+WantedBy=multi-user.target

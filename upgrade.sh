@@ -1,96 +1,86 @@
 #!/usr/bin/env bash
-export PATH=$PATH:/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
+set -uo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-# Check if user is root
-if [ $(id -u) != "0" ]; then
-    echo "Error: You must be root to run this script"
-    exit 1
-fi
+cur_dir="$(cd "$(dirname "$0")" && pwd)"
+action="${1:-}"
+Upgrade_Date="$(date +"%Y%m%d%H%M%S")"
 
-cur_dir=$(pwd)
-action=$1
-shopt -s extglob
-Upgrade_Date=$(date +"%Y%m%d%H%M%S")
+# shellcheck source=/dev/null
+. "${cur_dir}/lnmp.conf"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/version.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/main.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/init.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/php.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/nginx.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/mysql.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/upgrade_nginx.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/upgrade_php.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/upgrade_mysql.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/upgrade_phpmyadmin.sh"
+# shellcheck source=/dev/null
+. "${cur_dir}/include/upgrade_mphp.sh"
 
-. lnmp.conf
-. include/version.sh
-. include/main.sh
-. include/init.sh
-. include/php.sh
-. include/nginx.sh
-. include/mysql.sh
-. include/mariadb.sh
-. include/upgrade_nginx.sh
-. include/upgrade_php.sh
-. include/upgrade_mysql.sh
-. include/upgrade_mariadb.sh
-. include/upgrade_mysql2mariadb.sh
-. include/upgrade_phpmyadmin.sh
-. include/upgrade_mphp.sh
-
-Get_Dist_Name
-Get_Dist_Version
-MemTotal=$(awk '/MemTotal/ {printf( "%d\n", $2 / 1024 )}' /proc/meminfo)
+Check_Debian_Env
+Check_LNMPConf
 
 Display_Upgrade_Menu()
 {
     echo "1: Upgrade Nginx"
-    echo "2: Upgrade MySQL"
-    echo "3: Upgrade MariaDB"
-    echo "4: Upgrade PHP for LNMP"
-    echo "5: Upgrade PHP for LNMPA or LAMP"
-    echo "6: Upgrade MySQL to MariaDB"
-    echo "7: Upgrade phpMyAdmin"
-    echo "8: Upgrade Multiple PHP"
-    echo "exit: Exit current script"
+    echo "2: Upgrade MySQL (8.4 LTS / 9.7 LTS)"
+    echo "3: Upgrade Main PHP (8.4 / 8.5 / 8.6)"
+    echo "4: Upgrade Multiple PHP (8.4 / 8.5 / 8.6)"
+    echo "5: Upgrade phpMyAdmin"
+    echo "exit: Exit"
     echo "###################################################"
-    read -p "Enter your choice (1, 2, 3, 4, 5, 6, 7 or exit): " action
+    read -r -p "Enter your choice (1-5 or exit): " action
 }
 
 clear
 echo "+-----------------------------------------------------------------------+"
-echo "|            Upgrade script for LNMP V2.1, Written by Licess            |"
-echo "+-----------------------------------------------------------------------+"
-echo "|     A tool to upgrade Nginx,MySQL/Mariadb,PHP for LNMP/LNMPA/LAMP     |"
-echo "+-----------------------------------------------------------------------+"
-echo "|           For more information please visit https://lnmp.org          |"
+echo "|          Upgrade Script for LNMP ${LNMP_Ver} (Debian 13+)             |"
 echo "+-----------------------------------------------------------------------+"
 
-if [ "${action}" == "" ]; then
+if [ -z "${action}" ]; then
     Display_Upgrade_Menu
 fi
 
-    case "${action}" in
+case "${action}" in
     1|[nN][gG][iI][nN][xX])
-        Upgrade_Nginx 2>&1 | tee /root/upgrade_nginx${Upgrade_Date}.log
+        Upgrade_Nginx 2>&1 | tee "/root/upgrade_nginx_${Upgrade_Date}.log"
+        exit "${PIPESTATUS[0]}"
         ;;
     2|[mM][yY][sS][qQ][lL])
-        Upgrade_MySQL 2>&1 | tee /root/upgrade_mysq${Upgrade_Date}.log
+        Upgrade_MySQL 2>&1 | tee "/root/upgrade_mysql_${Upgrade_Date}.log"
+        exit "${PIPESTATUS[0]}"
         ;;
-    3|[mM][aA][rR][iI][aA][dD][bB])
-        Upgrade_MariaDB 2>&1 | tee /root/upgrade_mariadb${Upgrade_Date}.log
+    3|[pP][hH][pP])
+        Upgrade_PHP 2>&1 | tee "/root/upgrade_php_${Upgrade_Date}.log"
+        exit "${PIPESTATUS[0]}"
         ;;
-    4|[pP][hP][pP])
-        Stack="lnmp"
-        Upgrade_PHP 2>&1 | tee /root/upgrade_lnmp_php${Upgrade_Date}.log
+    4|[mM][pP][hH][pP])
+        Upgrade_Multiplephp 2>&1 | tee "/root/upgrade_mphp_${Upgrade_Date}.log"
+        exit "${PIPESTATUS[0]}"
         ;;
-    5|[pP][hP][pP][aA])
-        Upgrade_PHP 2>&1 | tee /root/upgrade_a_php${Upgrade_Date}.log
-        ;;
-    6|[mM]2[mY])
-        Upgrade_MySQL2MariaDB 2>&1 | tee /root/upgrade_mysql2mariadb${Upgrade_Date}.log
-        ;;
-    7|[pP][hH][pP][mM][yY][aA][dD][mM][iI][nN])
-        Upgrade_phpMyAdmin 2>&1 | tee /root/upgrade_phpmyadmin${Upgrade_Date}.log
-        ;;
-    8|[mM][pP][hH][pP])
-        Upgrade_Multiplephp 2>&1 | tee /root/upgrade_mphp${Upgrade_Date}.log
+    5|[pP][hH][pP][mM][yY][aA][dD][mM][iI][nN])
+        Upgrade_phpMyAdmin 2>&1 | tee "/root/upgrade_phpmyadmin_${Upgrade_Date}.log"
+        exit "${PIPESTATUS[0]}"
         ;;
     [eE][xX][iI][tT])
-        exit 1
+        exit 0
         ;;
     *)
-        echo "Usage: ./upgrade.sh {nginx|mysql|mariadb|m2m|php|phpa|phpmyadmin}"
+        echo "Usage: $0 {nginx|mysql|php|mphp|phpmyadmin}"
         exit 1
-    ;;
-    esac
+        ;;
+esac
