@@ -55,7 +55,7 @@ Install_Multiplephp()
     cd "${cur_dir}/src" || exit 1
     Download_PHP_Tarball "${target_ver}" || exit 1
 
-    Compile_And_Install_PHP "${target_ver}" "${target_prefix}" "${target_sock}" "${target_service}" "n"
+    Compile_And_Install_PHP "${target_ver}" "${target_prefix}" "${target_sock}" "${target_service}" "n" || exit 1
     LNMP_PHP_Opt "${target_prefix}/etc/php-fpm.conf"
 
     cp "${cur_dir}/conf/enable-php${target_short}.conf" "/usr/local/nginx/conf/enable-php${target_short}.conf"

@@ -36,7 +36,13 @@ Upgrade_PHP()
     systemctl stop php-fpm.service || true
     mv /usr/local/php "/usr/local/php.${Upgrade_Date}"
 
-    Compile_And_Install_PHP "${target_ver}" "/usr/local/php" "/tmp/php-cgi.sock" "php-fpm" "y"
+    if ! Compile_And_Install_PHP "${target_ver}" "/usr/local/php" "/tmp/php-cgi.sock" "php-fpm" "y"; then
+        Echo_Red "Error: PHP build failed! Restoring previous /usr/local/php..."
+        rm -rf /usr/local/php "${cur_dir}/src/${target_ver}"
+        mv "/usr/local/php.${Upgrade_Date}" /usr/local/php
+        systemctl start php-fpm.service || true
+        exit 1
+    fi
     LNMP_PHP_Opt "/usr/local/php/etc/php-fpm.conf"
 
     rm -rf "${cur_dir}/src/${target_ver}"

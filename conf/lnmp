@@ -112,12 +112,23 @@ Check_DB()
     fi
 }
 
+SQL_Escape()
+{
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\'/\'\'}"
+    printf '%s' "${s}"
+}
+
 Make_TempMycnf()
 {
+    local esc_pass="$1"
+    esc_pass="${esc_pass//\\/\\\\}"
+    esc_pass="${esc_pass//\'/\\\'}"
     cat >~/.my.cnf <<EOF
 [client]
 user=root
-password='$1'
+password='${esc_pass}'
 socket=/tmp/mysql.sock
 EOF
     chmod 600 ~/.my.cnf
@@ -486,24 +497,40 @@ Add_SSL_Standalone()
 {
     List_VHost
     read -r -p "Enter existing domain to configure SSL: " domain
-    if [ -z "${domain}" ] || [ ! -f "/usr/local/nginx/conf/vhost/${domain}.conf" ]; then
+    local conf_file="/usr/local/nginx/conf/vhost/${domain}.conf"
+    if [ -z "${domain}" ] || [ ! -f "${conf_file}" ]; then
         Echo_Red "Virtual host '${domain}' not found."
         exit 1
     fi
-    vhostdir="$(awk '/^[[:space:]]*root[[:space:]]+/ {gsub(/;/, "", $2); print $2; exit}' "/usr/local/nginx/conf/vhost/${domain}.conf")"
-    moredomain=""
-    rewrite="none"
-    include_enable_php="include enable-php.conf;"
-    ipv6_listen_80="#listen [::]:80;"
-    ipv6_listen_443="#listen [::]:443 ssl;"
-    al="access_log /home/wwwlogs/${domain}.log;"
+
+    # Backup original vhost config before modifying
+    local bak_file="${conf_file}.bak.$(date +%Y%m%d%H%M%S)"
+    cp "${conf_file}" "${bak_file}"
+    Echo_Yellow "Backed up existing vhost config to ${bak_file}"
+
+    vhostdir="$(awk '/^[[:space:]]*root[[:space:]]+/ {gsub(/;/, "", $2); print $2; exit}' "${conf_file}")"
+    moredomain="$(awk '/^[[:space:]]*server_name[[:space:]]+/ {gsub(/;/, ""); for (i=3; i<=NF; i++) printf "%s ", $i; exit}' "${conf_file}" | sed 's/[[:space:]]*$//')"
+    rewrite="$(awk '/^[[:space:]]*include[[:space:]]+rewrite\// {gsub(/;|rewrite\/|\.conf/, "", $2); print $2; exit}' "${conf_file}")"
+    rewrite="${rewrite:-none}"
+    include_enable_php="$(grep -m1 -E '^[[:space:]]*include[[:space:]]+enable-php[^;]*;' "${conf_file}" | sed 's/^[[:space:]]*//' || true)"
+    include_enable_php="${include_enable_php:-include enable-php.conf;}"
+    if grep -Eq '^[[:space:]]*listen[[:space:]]+\[::\]:80' "${conf_file}"; then
+        ipv6_listen_80="listen [::]:80;"
+        ipv6_listen_443="listen [::]:443 ssl;"
+    else
+        ipv6_listen_80="#listen [::]:80;"
+        ipv6_listen_443="#listen [::]:443 ssl;"
+    fi
+    al="$(grep -m1 -E '^[[:space:]]*access_log[[:space:]]+' "${conf_file}" | sed 's/^[[:space:]]*//' || true)"
+    al="${al:-access_log /home/wwwlogs/${domain}.log;}"
 
     Configure_SSL_For_VHost || exit 1
     if /usr/local/nginx/sbin/nginx -t; then
         systemctl reload nginx.service
         Echo_Green "SSL configured for '${domain}'."
     else
-        Echo_Red "Nginx config test failed!"
+        Echo_Red "Nginx config test failed! Restoring backup ${bak_file}..."
+        cp "${bak_file}" "${conf_file}"
         exit 1
     fi
 }
@@ -525,7 +552,8 @@ Add_Database_Menu()
 
 Add_Database()
 {
-    local esc_pass="${mysql_password//\'/\'\'}"
+    local esc_pass
+    esc_pass="$(SQL_Escape "${mysql_password}")"
     Do_Query "CREATE DATABASE IF NOT EXISTS \`${database_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER IF NOT EXISTS '${mysql_user}'@'localhost' IDENTIFIED BY '${esc_pass}';
 CREATE USER IF NOT EXISTS '${mysql_user}'@'127.0.0.1' IDENTIFIED BY '${esc_pass}';
@@ -554,7 +582,8 @@ Edit_Database()
     read -r -p "Enter MySQL username to update password: " mysql_user
     read -r -s -p "Enter new password for '${mysql_user}': " mysql_password
     echo ""
-    local esc_pass="${mysql_password//\'/\'\'}"
+    local esc_pass
+    esc_pass="$(SQL_Escape "${mysql_password}")"
     Do_Query "ALTER USER '${mysql_user}'@'localhost' IDENTIFIED BY '${esc_pass}';
 FLUSH PRIVILEGES;"
     local rc=$?

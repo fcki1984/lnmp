@@ -47,7 +47,13 @@ Upgrade_Multiplephp()
     systemctl stop "${target_service}.service" || true
     mv "${target_prefix}" "${target_prefix}.${Upgrade_Date}"
 
-    Compile_And_Install_PHP "${target_ver}" "${target_prefix}" "${target_sock}" "${target_service}" "n"
+    if ! Compile_And_Install_PHP "${target_ver}" "${target_prefix}" "${target_sock}" "${target_service}" "n"; then
+        Echo_Red "Error: PHP ${mphp_branch} build failed! Restoring ${target_prefix}.${Upgrade_Date}..."
+        rm -rf "${target_prefix}" "${cur_dir}/src/${target_ver}"
+        mv "${target_prefix}.${Upgrade_Date}" "${target_prefix}"
+        systemctl start "${target_service}.service" || true
+        exit 1
+    fi
     LNMP_PHP_Opt "${target_prefix}/etc/php-fpm.conf"
 
     rm -rf "${cur_dir}/src/${target_ver}"

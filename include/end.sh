@@ -100,7 +100,7 @@ Print_Success_Info()
     ss -ntl || true
     local stop_time
     stop_time="$(date +%s)"
-    echo "Install completed in $(((stop_time - start_time) / 60)) minutes."
+    echo "Install completed in $(((stop_time - ${start_time:-stop_time}) / 60)) minutes."
     Echo_Green "LNMP ${LNMP_Ver} is ready!"
 }
 

@@ -89,7 +89,7 @@ Check_Debian_Env()
 
     DISTRO="Debian"
     PM="apt"
-    Debian_Version="${VERSION_ID}"
+    Debian_Version="${VERSION_ID:-}"
     Debian_Codename="${VERSION_CODENAME:-trixie}"
     MemTotal="$(awk '/MemTotal/ {printf("%d\n", $2 / 1024)}' /proc/meminfo)"
     CPUCores="$(nproc 2>/dev/null || echo 1)"
@@ -113,7 +113,6 @@ Check_LNMPConf()
     Enable_PHP_Sodium="${Enable_PHP_Sodium:-y}"
     Enable_PHP_Gmp="${Enable_PHP_Gmp:-y}"
     Enable_PHP_Ldap="${Enable_PHP_Ldap:-n}"
-    Enable_PHP_Imap="${Enable_PHP_Imap:-n}"
     PHP_Timezone="${PHP_Timezone:-Asia/Shanghai}"
     PHP_Memory_Limit="${PHP_Memory_Limit:-512M}"
     PHP_Max_Upload_Size="${PHP_Max_Upload_Size:-512M}"
@@ -369,15 +368,23 @@ Download_PHP_Tarball()
 Make_Install()
 {
     local jobs="${CPUCores:-$(nproc 2>/dev/null || echo 1)}"
-    make -j "${jobs}" || make
+    if ! make -j "${jobs}"; then
+        make || return 1
+    fi
     make install
 }
 
 PHP_Make_Install()
 {
-    local jobs="${CPUCores:-$(nproc 2>/dev/null || echo 1)}"
-    make ZEND_EXTRA_LIBS='-liconv' -j "${jobs}" 2>/dev/null || make -j "${jobs}" || make
-    make install
+    Make_Install
+}
+
+SQL_Escape()
+{
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\'/\'\'}"
+    printf '%s' "${s}"
 }
 
 Prepare_PHP_Ext_Build()
@@ -434,10 +441,13 @@ Check_Stack()
 
 Make_TempMycnf()
 {
+    local esc_pass="$1"
+    esc_pass="${esc_pass//\\/\\\\}"
+    esc_pass="${esc_pass//\'/\\\'}"
     cat >~/.my.cnf <<EOF
 [client]
 user=root
-password='$1'
+password='${esc_pass}'
 socket=/tmp/mysql.sock
 EOF
     chmod 600 ~/.my.cnf
@@ -523,7 +533,7 @@ DB_Selection()
 
         if [ -z "${DB_Root_Password:-}" ]; then
             local default_pass
-            default_pass="$(openssl rand -base64 16 | tr -dc 'A-Za-z0-9' | head -c 16)"
+            default_pass="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-16)"
             echo ""
             read -r -p "Set MySQL root password (leave empty for random '${default_pass}'): " DB_Root_Password
             if [ -z "${DB_Root_Password}" ]; then

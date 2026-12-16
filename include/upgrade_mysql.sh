@@ -47,6 +47,7 @@ Upgrade_MySQL()
 
     if [ "${Bin}" = "y" ]; then
         local bin_dir="${target_ver}-linux-glibc2.28-${DB_ARCH}"
+        rm -rf "${cur_dir}/src/${bin_dir}"
         Tar_Cd "${bin_dir}.tar.xz"
         mv "${cur_dir}/src/${bin_dir}" /usr/local/mysql
     else
@@ -81,6 +82,7 @@ Upgrade_MySQL()
 
     # Keep existing data dir if it lived inside /usr/local/mysql/var
     if [ "${MySQL_Data_Dir}" = "/usr/local/mysql/var" ] && [ -d "/usr/local/mysql.${Upgrade_Date}/var" ]; then
+        rm -rf /usr/local/mysql/var
         mv "/usr/local/mysql.${Upgrade_Date}/var" /usr/local/mysql/var
     fi
 

@@ -115,25 +115,25 @@ Check_Download()
     cd "${cur_dir}/src" || exit 1
 
     # Nginx
-    if [ "${Stack}" = "lnmp" ] || [ "${Stack}" = "nginx" ]; then
+    if [ "${Stack:-lnmp}" = "lnmp" ] || [ "${Stack:-lnmp}" = "nginx" ]; then
         Download_Files "https://nginx.org/download/${Nginx_Ver}.tar.gz" "${Nginx_Ver}.tar.gz" || exit 1
         Verify_Tarball "${Nginx_Ver}.tar.gz" "https://nginx.org/download/${Nginx_Ver}.tar.gz" || exit 1
     fi
 
     # MySQL
-    if [ "${Stack}" = "lnmp" ] || [ "${Stack}" = "db" ]; then
+    if [ "${Stack:-lnmp}" = "lnmp" ] || [ "${Stack:-lnmp}" = "db" ]; then
         if [ "${DBSelect:-0}" != "0" ] && [ -n "${Mysql_Ver:-}" ]; then
             Download_MySQL_Tarball "${Mysql_Ver}" "${Bin:-n}" || exit 1
         fi
     fi
 
     # PHP
-    if [ "${Stack}" = "lnmp" ] || [ "${Stack}" = "mphp" ]; then
+    if [ "${Stack:-lnmp}" = "lnmp" ] || [ "${Stack:-lnmp}" = "mphp" ]; then
         Download_PHP_Tarball "${Php_Ver}" || exit 1
     fi
 
     # phpMyAdmin (optional)
-    if [ "${Stack}" = "lnmp" ] && [ "${Install_phpMyAdmin:-n}" = "y" ]; then
+    if [ "${Stack:-lnmp}" = "lnmp" ] && [ "${Install_phpMyAdmin:-n}" = "y" ]; then
         local pma_ver_short
         pma_ver_short="$(echo "${PhpMyAdmin_Ver}" | cut -d- -f2)"
         local pma_url="https://files.phpmyadmin.net/phpMyAdmin/${pma_ver_short}/${PhpMyAdmin_Ver}.tar.xz"

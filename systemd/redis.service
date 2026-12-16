@@ -8,7 +8,6 @@ Type=simple
 User=redis
 Group=redis
 ExecStart=/usr/local/redis/bin/redis-server /usr/local/redis/etc/redis.conf --daemonize no
-ExecStop=/usr/local/redis/bin/redis-cli shutdown
 Restart=on-failure
 RestartSec=3
 LimitNOFILE=65535

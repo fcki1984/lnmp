@@ -114,6 +114,7 @@ Compile_And_Install_PHP()
         --enable-mysqlnd
         --with-mysqli=mysqlnd
         --with-pdo-mysql=mysqlnd
+        --with-mysql-sock=/tmp/mysql.sock
         --with-openssl
         --with-zlib
         --with-curl
@@ -128,7 +129,6 @@ Compile_And_Install_PHP()
         --enable-bcmath
         --enable-shmop
         --enable-sysvsem
-        --enable-mbregex
         --enable-mbstring
         --enable-intl
         --enable-pcntl
@@ -138,8 +138,15 @@ Compile_And_Install_PHP()
         --with-gettext
         --with-xsl
         --with-password-argon2
-        --with-pear
     )
+
+    # Guard optional/deprecated flags across PHP 8.4 / 8.5 / 8.6+
+    if grep -q -- '--enable-mbregex' ./configure; then
+        configure_args+=(--enable-mbregex)
+    fi
+    if grep -q -- '--with-pear' ./configure; then
+        configure_args+=(--with-pear)
+    fi
 
     # PHP 8.4 uses --enable-opcache; PHP 8.5+ makes OPcache mandatory/built-in and removed the flag
     if ! PHP_Has_Builtin_Opcache "${php_ver}"; then
@@ -174,11 +181,11 @@ Compile_And_Install_PHP()
 
     ./configure "${configure_args[@]}" || {
         Echo_Red "Error: ${php_ver} configure failed."
-        exit 1
+        return 1
     }
     PHP_Make_Install || {
         Echo_Red "Error: ${php_ver} make/install failed."
-        exit 1
+        return 1
     }
 
     mkdir -p "${php_prefix}/etc" "${php_prefix}/conf.d" "${php_prefix}/var/run" "${php_prefix}/var/log"
@@ -187,12 +194,13 @@ Compile_And_Install_PHP()
     if [ "${is_main}" = "y" ]; then
         ln -sf "${php_prefix}/bin/php" /usr/bin/php
         ln -sf "${php_prefix}/bin/phpize" /usr/bin/phpize
-        ln -sf "${php_prefix}/bin/pear" /usr/bin/pear
-        ln -sf "${php_prefix}/bin/pecl" /usr/bin/pecl
+        [ -x "${php_prefix}/bin/pear" ] && ln -sf "${php_prefix}/bin/pear" /usr/bin/pear
+        [ -x "${php_prefix}/bin/pecl" ] && ln -sf "${php_prefix}/bin/pecl" /usr/bin/pecl
         ln -sf "${php_prefix}/sbin/php-fpm" /usr/bin/php-fpm
     fi
 
     # Tune php.ini for Nextcloud / photo gallery & hardened defaults
+    # Note: disable_functions is applied in php-fpm.conf (web only) so CLI tools (composer, Nextcloud occ) work cleanly.
     local ini="${php_prefix}/etc/php.ini"
     sed -i "s#^memory_limit =.*#memory_limit = ${PHP_Memory_Limit:-512M}#" "${ini}"
     sed -i "s#^post_max_size =.*#post_max_size = ${PHP_Max_Upload_Size:-512M}#" "${ini}"
@@ -202,12 +210,13 @@ Compile_And_Install_PHP()
     sed -i "s#^expose_php =.*#expose_php = Off#" "${ini}"
     sed -i "s#^max_execution_time =.*#max_execution_time = 300#" "${ini}"
     sed -i "s#^max_input_time =.*#max_input_time = 300#" "${ini}"
-    sed -i "s#^disable_functions =.*#disable_functions = passthru,exec,system,chroot,chgrp,chown,shell_exec,proc_open,proc_get_status,popen,ini_alter,ini_restore,dl,openlog,syslog,popepassthru,stream_socket_server#" "${ini}"
+    sed -i "s#^pdo_mysql.default_socket=.*#pdo_mysql.default_socket = /tmp/mysql.sock#" "${ini}"
+    sed -i "s#^mysqli.default_socket =.*#mysqli.default_socket = /tmp/mysql.sock#" "${ini}"
 
     Write_PHP_Opcache_Ini "${php_prefix}" "${php_ver}"
 
-    "${php_prefix}/bin/pear" config-set php_ini "${ini}" >/dev/null 2>&1 || true
-    "${php_prefix}/bin/pecl" config-set php_ini "${ini}" >/dev/null 2>&1 || true
+    [ -x "${php_prefix}/bin/pear" ] && "${php_prefix}/bin/pear" config-set php_ini "${ini}" >/dev/null 2>&1 || true
+    [ -x "${php_prefix}/bin/pecl" ] && "${php_prefix}/bin/pecl" config-set php_ini "${ini}" >/dev/null 2>&1 || true
 
     # Write php-fpm.conf
     cat >"${php_prefix}/etc/php-fpm.conf" <<EOF
@@ -235,6 +244,7 @@ pm.process_idle_timeout = 10s
 request_terminate_timeout = 300
 request_slowlog_timeout = 0
 slowlog = var/log/slow.log
+php_admin_value[disable_functions] = passthru,exec,system,chroot,chgrp,chown,shell_exec,proc_open,proc_get_status,popen,ini_alter,ini_restore,dl,openlog,syslog,popepassthru,stream_socket_server
 EOF
 
     # Write native systemd unit
@@ -267,7 +277,7 @@ Install_PHP()
     getent group www >/dev/null || groupadd -r www
     id -u www >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -M -g www www
 
-    Compile_And_Install_PHP "${Php_Ver}" "/usr/local/php" "/tmp/php-cgi.sock" "php-fpm" "y"
+    Compile_And_Install_PHP "${Php_Ver}" "/usr/local/php" "/tmp/php-cgi.sock" "php-fpm" "y" || exit 1
     Install_Composer
 }
 

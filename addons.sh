@@ -37,8 +37,6 @@ action2="${2:-}"
 # shellcheck source=/dev/null
 . "${cur_dir}/include/php_sodium.sh"
 # shellcheck source=/dev/null
-. "${cur_dir}/include/php_imap.sh"
-# shellcheck source=/dev/null
 . "${cur_dir}/include/php_swoole.sh"
 
 Check_Debian_Env
@@ -60,11 +58,10 @@ Display_Addons_Menu()
     echo "  9: LDAP"
     echo " 10: Bz2"
     echo " 11: Sodium"
-    echo " 12: IMAP (PECL)"
     echo "#################################################"
     echo " exit: Exit"
     echo "#################################################"
-    read -r -p "Enter your choice (1-12 or exit): " action2
+    read -r -p "Enter your choice (1-11 or exit): " action2
 }
 
 Restart_PHP()
@@ -193,14 +190,11 @@ case "${action}" in
             11|[sS]odium)
                 Install_PHP_Sodium
                 ;;
-            12|[iI]map)
-                Install_PHP_Imap
-                ;;
             [eE][xX][iI][tT])
                 exit 0
                 ;;
             *)
-                echo "Usage: $0 install {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium|imap}"
+                echo "Usage: $0 install {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium}"
                 exit 1
                 ;;
         esac
@@ -240,11 +234,8 @@ case "${action}" in
             [sS]odium)
                 Uninstall_PHP_Sodium
                 ;;
-            [iI]map)
-                Uninstall_PHP_Imap
-                ;;
             *)
-                echo "Usage: $0 uninstall {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium|imap}"
+                echo "Usage: $0 uninstall {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium}"
                 exit 1
                 ;;
         esac
@@ -253,7 +244,7 @@ case "${action}" in
         exit 0
         ;;
     *)
-        echo "Usage: $0 {install|uninstall} {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium|imap}"
+        echo "Usage: $0 {install|uninstall} {redis|memcached|opcache|apcu|imagemagick|swoole|exif|fileinfo|ldap|bz2|sodium}"
         exit 1
         ;;
 esac

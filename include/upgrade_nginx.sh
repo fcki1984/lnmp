@@ -77,8 +77,8 @@ Upgrade_Nginx()
     cp objs/nginx /usr/local/nginx/sbin/nginx
 
     if /usr/local/nginx/sbin/nginx -t; then
-        echo "Reloading Nginx with new binary..."
-        make upgrade || systemctl restart nginx.service
+        echo "Restarting Nginx via systemd with new binary..."
+        systemctl restart nginx.service
         rm -rf "${cur_dir}/src/nginx-${Nginx_Version}"
         Echo_Green "Nginx upgraded successfully to $(/usr/local/nginx/sbin/nginx -v 2>&1)"
     else

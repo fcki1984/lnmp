@@ -153,7 +153,7 @@ MySQL_Sec_Setting()
     fi
 
     local escaped_pass
-    escaped_pass="${DB_Root_Password//\'/\'\'}"
+    escaped_pass="$(SQL_Escape "${DB_Root_Password}")"
 
     /usr/local/mysql/bin/mysql --socket=/tmp/mysql.sock -u root <<EOF
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${escaped_pass}';
@@ -187,6 +187,7 @@ Install_MySQL()
     if [ "${Bin:-n}" = "y" ]; then
         Echo_Blue "[+] Installing ${ver} using official generic binary (linux-glibc2.28-${DB_ARCH})..."
         local bin_dir="${ver}-linux-glibc2.28-${DB_ARCH}"
+        rm -rf "${cur_dir}/src/${bin_dir}"
         Tar_Cd "${bin_dir}.tar.xz"
         rm -rf /usr/local/mysql
         mv "${cur_dir}/src/${bin_dir}" /usr/local/mysql

@@ -29,6 +29,7 @@ Install_Redis()
         mkdir -p /usr/local/redis/etc /usr/local/redis/var
         cp redis.conf /usr/local/redis/etc/redis.conf
         sed -i 's/^daemonize yes/daemonize no/' /usr/local/redis/etc/redis.conf
+        sed -i 's/^pidfile .*/pidfile ""/' /usr/local/redis/etc/redis.conf
         sed -i 's/^bind .*/bind 127.0.0.1 -::1/' /usr/local/redis/etc/redis.conf
         sed -i 's#^dir .*#dir /usr/local/redis/var#' /usr/local/redis/etc/redis.conf
         chown -R redis:redis /usr/local/redis/etc /usr/local/redis/var

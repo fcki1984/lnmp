@@ -19,8 +19,11 @@ if [ -z "${DB_Root_Password}" ]; then
     exit 1
 fi
 
-escaped_pass="${DB_Root_Password//\'/\'\'}"
+escaped_pass="${DB_Root_Password//\\/\\\\}"
+escaped_pass="${escaped_pass//\'/\'\'}"
+
 init_sql="$(mktemp /tmp/mysql-reset-XXXXXX.sql)"
+trap 'rm -f "${init_sql}"' EXIT
 chmod 600 "${init_sql}"
 chown mysql:mysql "${init_sql}"
 cat >"${init_sql}" <<EOF
@@ -33,8 +36,15 @@ systemctl stop mysql.service
 
 echo "Applying new root password via --init-file..."
 su -s /bin/bash mysql -c "/usr/local/mysql/bin/mysqld --defaults-file=/etc/my.cnf --init-file='${init_sql}' --daemonize"
-sleep 3
-/usr/local/mysql/bin/mysqladmin --socket=/tmp/mysql.sock -u root -p"${DB_Root_Password}" shutdown 2>/dev/null || pkill -TERM mysqld || true
+
+for _ in $(seq 1 20); do
+    if [ -S /tmp/mysql.sock ]; then
+        break
+    fi
+    sleep 1
+done
+
+MYSQL_PWD="${DB_Root_Password}" /usr/local/mysql/bin/mysqladmin --socket=/tmp/mysql.sock -u root shutdown 2>/dev/null || pkill -TERM mysqld || true
 sleep 2
 rm -f "${init_sql}"
 

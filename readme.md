@@ -10,7 +10,7 @@
   * **Nginx**：`1.30.9`（启用 HTTP/2、HTTP/3 QUIC、系统 OpenSSL 3 与 PCRE2）
   * **MySQL**：`8.4 LTS`（`8.4.13.1`） / `9.7 LTS`（`9.7.4.1`）（默认官方源码编译，可选官方 `glibc2.28` 二进制包）
   * **PHP**：`8.4`（`8.4.28`） / `8.5`（`8.5.13`） / `8.6`（`8.6.0`）（自动适配 PHP 8.5+ 内置 OPcache，默认开启 Nextcloud/图库常用扩展 `gd+webp+avif`、`exif`、`fileinfo`、`bz2`、`sodium`、`gmp`、`intl`、`zip`、`opcache`）
-* **完整扩展与运维工具**：保留 Redis（+ `phpredis`）、Memcached（+ `php-memcached`/`php-memcache`）、ImageMagick 7（含 WebP/AVIF/HEIC）+ `imagick`、APCu、OPcache、Swoole、Exif、Fileinfo、LDAP、Bz2、Sodium、IMAP（PECL）、phpMyAdmin，以及原生 `systemd` 版 `lnmp` CLI 和 `tools/` 运维脚本。
+* **完整扩展与运维工具**：保留 Redis（+ `phpredis`）、Memcached（+ `php-memcached`/`php-memcache`）、ImageMagick 7（含 WebP/AVIF/HEIC）+ `imagick`、APCu、OPcache、Swoole、Exif、Fileinfo、LDAP、Bz2、Sodium、phpMyAdmin，以及原生 `systemd` 版 `lnmp` CLI 和 `tools/` 运维脚本。（注：Debian 13 已移除 `uw-imap`/`libc-client-dev`，故不包含 IMAP 扩展。）
 
 ## 系统要求
 
@@ -54,7 +54,7 @@ LNMP_Auto="y" DBSelect="1" Bin="n" DB_Root_Password="YourStrongPassword" PHPSele
 ./addons.sh install imagemagick
 ```
 
-支持的全部扩展：`redis`、`memcached`、`opcache`、`apcu`、`imagemagick`、`swoole`、`exif`、`fileinfo`、`ldap`、`bz2`、`sodium`、`imap`。
+支持的全部扩展：`redis`、`memcached`、`opcache`、`apcu`、`imagemagick`、`swoole`、`exif`、`fileinfo`、`ldap`、`bz2`、`sodium`。
 
 ### 3. 日常管理（`lnmp` 命令，底层全部为 `systemd`）
 
